@@ -34,9 +34,8 @@ there and the mean lies above the median.
 }
 \examples{
 \donttest{
-  data(kb_data_sample)
-  fit <- G2G_varying_MLE(Surv(week, status) ~ coupon + anyp,
-                         data = kb_data_sample, subject = "id")
+  fit <- G2G_static_MLE(Surv(time, status) ~ age + celltype,
+                        data = survival::veteran)
   plot_p0(fit)
 }
 }

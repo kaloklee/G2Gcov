@@ -34,9 +34,8 @@ not positive definite), they print as \code{NA} and a note is added below the ta
 }
 \examples{
 \donttest{
-  data(kb_data_sample)
-  fit <- G2G_varying_MLE(Surv(week, status) ~ coupon + anyp,
-                         data = kb_data_sample, subject = "id")
+  fit <- G2G_static_MLE(Surv(time, status) ~ age + celltype,
+                        data = survival::veteran)
   print(fit)
 }
 }

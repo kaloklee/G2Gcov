@@ -206,18 +206,29 @@ G2G_varying_LL <- function(par,data_df) {
 #' @importFrom stats delete.response .getXlevels qnorm
 #' @examples
 #' \donttest{
-#'   data(kb_data_sample)
+#'   # Convert survival::heart into monthly person-period format
+#'   h <- survival::heart
+#'   heart_pp <- do.call(rbind, lapply(unique(h$id), function(pid) {
+#'     sub  <- h[h$id == pid, ]
+#'     n_mo <- max(1L, as.integer(ceiling(max(sub$stop) / 30)))
+#'     tr   <- if (any(sub$transplant == "1")) min(sub$start[sub$transplant == "1"]) else Inf
+#'     m    <- seq_len(n_mo)
+#'     data.frame(id = pid, month = m,
+#'                status = as.integer(any(sub$event == 1) & m == n_mo),
+#'                transplant = as.integer(tr < m * 30),
+#'                age = sub$age[1], surgery = sub$surgery[1])
+#'   }))
 #'   fit <- G2G_varying_MLE(
-#'     Surv(week, status) ~ coupon + anyp,
-#'     data    = kb_data_sample,
+#'     Surv(month, status) ~ transplant + age + surgery,
+#'     data    = heart_pp,
 #'     subject = "id"
 #'   )
 #'   print(fit)
 #'
 #'   # 90% confidence intervals instead of the default 95%
 #'   fit90 <- G2G_varying_MLE(
-#'     Surv(week, status) ~ coupon + anyp,
-#'     data    = kb_data_sample,
+#'     Surv(month, status) ~ transplant + age + surgery,
+#'     data    = heart_pp,
 #'     subject = "id",
 #'     level   = 0.90
 #'   )
@@ -508,14 +519,24 @@ G2G_varying_optim <- function(model_data) {
 #' @export
 #' @examples
 #' \donttest{
-#'   data(kb_data_sample)
+#'   h <- survival::heart
+#'   heart_pp <- do.call(rbind, lapply(unique(h$id), function(pid) {
+#'     sub  <- h[h$id == pid, ]
+#'     n_mo <- max(1L, as.integer(ceiling(max(sub$stop) / 30)))
+#'     tr   <- if (any(sub$transplant == "1")) min(sub$start[sub$transplant == "1"]) else Inf
+#'     m    <- seq_len(n_mo)
+#'     data.frame(id = pid, month = m,
+#'                status = as.integer(any(sub$event == 1) & m == n_mo),
+#'                transplant = as.integer(tr < m * 30),
+#'                age = sub$age[1], surgery = sub$surgery[1])
+#'   }))
 #'   fit <- G2G_varying_MLE(
-#'     Surv(week, status) ~ coupon + anyp,
-#'     data    = kb_data_sample,
+#'     Surv(month, status) ~ transplant + age + surgery,
+#'     data    = heart_pp,
 #'     subject = "id"
 #'   )
-#'   # Survival curve for the covariate path of Subject 165
-#'   path <- kb_data_sample[kb_data_sample$id == 165, c("coupon", "anyp")]
+#'   # Survival curve for the covariate path of Patient 78
+#'   path <- heart_pp[heart_pp$id == 78, c("transplant", "age", "surgery")]
 #'   G2G_varying_survival(fit, path)
 #' }
 #'
@@ -547,13 +568,23 @@ G2G_varying_survival <- function(solution, X_mat) {
 #' @export
 #' @examples
 #' \donttest{
-#'   data(kb_data_sample)
+#'   h <- survival::heart
+#'   heart_pp <- do.call(rbind, lapply(unique(h$id), function(pid) {
+#'     sub  <- h[h$id == pid, ]
+#'     n_mo <- max(1L, as.integer(ceiling(max(sub$stop) / 30)))
+#'     tr   <- if (any(sub$transplant == "1")) min(sub$start[sub$transplant == "1"]) else Inf
+#'     m    <- seq_len(n_mo)
+#'     data.frame(id = pid, month = m,
+#'                status = as.integer(any(sub$event == 1) & m == n_mo),
+#'                transplant = as.integer(tr < m * 30),
+#'                age = sub$age[1], surgery = sub$surgery[1])
+#'   }))
 #'   fit <- G2G_varying_MLE(
-#'     Surv(week, status) ~ coupon + anyp,
-#'     data    = kb_data_sample,
+#'     Surv(month, status) ~ transplant + age + surgery,
+#'     data    = heart_pp,
 #'     subject = "id"
 #'   )
-#'   path <- kb_data_sample[kb_data_sample$id == 165, c("coupon", "anyp")]
+#'   path <- heart_pp[heart_pp$id == 78, c("transplant", "age", "surgery")]
 #'   G2G_varying_retention(fit, path)
 #' }
 #'

@@ -1,31 +1,24 @@
 # G2Gcov 0.1.0
 
 * Initial CRAN release.
-* `G2G_static_MLE()`: maximum likelihood estimation for G2G models with
-  time-invariant covariates. Includes input validation with informative error
-  messages for missing columns, NA values, non-binary status, and degenerate
-  data. `Surv()` in the formula is read, not evaluated, so the survival
-  package does not need to be attached.
 * `G2G_varying_MLE()`: maximum likelihood estimation for G2G models with
-  time-varying covariates in person-period format. Includes the same input
-  validation as the static version plus checks for binary status values,
-  positive time periods, the presence of at least one event, and events
-  occurring only in a subject's final period. Rows may be supplied in any
-  order.
-* Both estimators report `r` and `alpha` with delta-method standard errors on
-  the natural scale and 95% intervals computed on the log scale.
-* `print.G2Gcov()`: S3 print method for fitted model objects. Displays
-  convergence status, log-likelihood, AIC, and a formatted parameter table
-  with standard errors and 95% Wald confidence intervals.
-* `plot_p0()`: visualize the distribution of the baseline per-period event
-  probability `p0 = 1 - exp(-lambda)` implied by the fitted Gamma
-  distribution of `lambda`.
-* `plot_survival_insample_g2g()`: in-sample G2G survivor curve.
-* `plot_survival_holdout_g2g()`: hold-out G2G survivor curve fitted on
-  training data.
-* `plot_insample_holdout_paper()`: paper-style actual-vs-model survival and
-  retention plots with optional group faceting.
-* The model survivor curves chain together the mean model retention of the
-  subjects at risk in each period, mirroring the Kaplan-Meier estimator.
-* Includes `kb_data`, a sample person-period dataset used in the package
-  vignettes, and `kb_covars_sample`, a small subset of it.
+  time-varying covariates in person-period format. Supports inline right-hand
+  side formula transformations and interactions, input validation, automatic
+  covariate standardization with back-transformation of both coefficients and
+  `alpha`, and Delta-method standard errors and Wald confidence intervals.
+* `G2G_static_MLE()`: maximum likelihood estimation for G2G models with
+  time-invariant covariates in standard single-record survival format.
+* `G2G_varying_survival()`, `G2G_varying_retention()`, `G2G_static_survival()`,
+  and `G2G_static_retention()`: compute discrete-time survival curves and
+  period-to-period retention rates.
+* `G2G_varying_posterior_p0()`, `G2G_varying_cond_survival()`,
+  `G2G_static_posterior_p()`, and `G2G_static_cond_survival()`: posterior mean
+  event probabilities and conditional survival forecasts given a subject's
+  observed survival history.
+* `print.G2Gcov()`: S3 print method displaying convergence status,
+  log-likelihood, AIC, and a formatted parameter table with standard errors and
+  Wald confidence intervals.
+* `plot_p0()` and `plot_lambda0()`: visualize the implied baseline event
+  probability density (`p0`) and latent Gamma baseline rate density (`lambda0`).
+* Re-exports `survival::Surv` so users do not need to attach `survival`
+  separately.

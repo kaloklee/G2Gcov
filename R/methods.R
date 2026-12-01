@@ -27,9 +27,8 @@
 #' @seealso \code{\link{G2G_static_MLE}}, \code{\link{G2G_varying_MLE}}
 #' @examples
 #' \donttest{
-#'   data(kb_data_sample)
-#'   fit <- G2G_varying_MLE(Surv(week, status) ~ coupon + anyp,
-#'                          data = kb_data_sample, subject = "id")
+#'   fit <- G2G_static_MLE(Surv(time, status) ~ age + celltype,
+#'                         data = survival::veteran)
 #'   print(fit)
 #' }
 #' @method print G2Gcov
@@ -131,9 +130,8 @@ print.G2Gcov <- function(x, digits = 4, ...) {
 #' @importFrom stats dgamma qgamma
 #' @examples
 #' \donttest{
-#'   data(kb_data_sample)
-#'   fit <- G2G_varying_MLE(Surv(week, status) ~ coupon + anyp,
-#'                          data = kb_data_sample, subject = "id")
+#'   fit <- G2G_static_MLE(Surv(time, status) ~ age + celltype,
+#'                         data = survival::veteran)
 #'   plot_p0(fit)
 #' }
 #' @export
@@ -194,9 +192,8 @@ plot_p0 <- function(solution) {
 #' @importFrom stats dgamma qgamma
 #' @examples
 #' \donttest{
-#'   data(kb_data_sample)
-#'   fit <- G2G_varying_MLE(Surv(week, status) ~ coupon + anyp,
-#'                          data = kb_data_sample, subject = "id")
+#'   fit <- G2G_static_MLE(Surv(time, status) ~ age + celltype,
+#'                         data = survival::veteran)
 #'   plot_lambda0(fit)
 #' }
 #' @export
