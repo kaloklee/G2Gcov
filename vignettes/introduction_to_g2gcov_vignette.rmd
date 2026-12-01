@@ -282,7 +282,8 @@ plot(
   km, xlim = c(0, T_max), ylim = c(0, 1),
   col = "black", lwd = 2, conf.int = TRUE,
   xlab = "Years", ylab = "Recurrence-Free Survival Probability",
-  main = "Rotterdam Cohort: Kaplan-Meier vs. Population-Averaged G2G"
+  main = "Rotterdam Cohort: Kaplan-Meier vs. G2G",
+  cex.main = 1.05
 )
 lines(0:T_max, S_g2g_avg, type = "s", col = "red3", lwd = 2, lty = 2)
 legend(
