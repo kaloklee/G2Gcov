@@ -114,33 +114,43 @@ parameterization):
 
 ``` r
 # \donttest{
-  data(kb_data_sample)
+  # Convert survival::heart into monthly person-period format
+  h <- survival::heart
+  heart_pp <- do.call(rbind, lapply(unique(h$id), function(pid) {
+    sub  <- h[h$id == pid, ]
+    n_mo <- max(1L, as.integer(ceiling(max(sub$stop) / 30)))
+    tr   <- if (any(sub$transplant == "1")) min(sub$start[sub$transplant == "1"]) else Inf
+    m    <- seq_len(n_mo)
+    data.frame(id = pid, month = m,
+               status = as.integer(any(sub$event == 1) & m == n_mo),
+               transplant = as.integer(tr < m * 30),
+               age = sub$age[1], surgery = sub$surgery[1])
+  }))
   fit <- G2G_varying_MLE(
-    Surv(week, status) ~ coupon + anyp,
-    data    = kb_data_sample,
+    Surv(month, status) ~ transplant + age + surgery,
+    data    = heart_pp,
     subject = "id"
   )
   print(fit)
 #> G2G Model Fit
 #> ---------------------------------------------------- 
 #> Convergence:       Converged (code 0)
-#> Log-likelihood:    -11.1869
-#> AIC:               30.3739
-#> Parameters:        4
+#> Log-likelihood:    -234.2438
+#> AIC:               478.4877
+#> Parameters:        5
 #> 
 #> Coefficients:
-#>              Estimate Std.Error Lower.95   Upper.95
-#> r (shape)      0.0611    0.1047   0.0021     1.7580
-#> alpha (rate)   6.3229   31.1821   0.0004 99709.9104
-#> coupon        24.9515   22.4348 -19.0199    68.9230
-#> anyp          -0.0159    0.0554  -0.1246     0.0927
-#> 
-#> Note: Wide confidence intervals for r and alpha reflect a flat likelihood ridge (common with small samples, few observed events, or very low unobserved heterogeneity). Interpret r and alpha jointly (e.g., via plot_p0() or plot_lambda0()).
+#>              Estimate Std.Error Lower.95 Upper.95
+#> r (shape)      0.6771    0.1839   0.3976   1.1530
+#> alpha (rate)   1.2259    0.5593   0.5013   2.9979
+#> transplant    -0.6998    0.3635  -1.4123   0.0127
+#> age            0.0416    0.0202   0.0020   0.0812
+#> surgery       -1.6220    0.5783  -2.7555  -0.4885
 
   # 90% confidence intervals instead of the default 95%
   fit90 <- G2G_varying_MLE(
-    Surv(week, status) ~ coupon + anyp,
-    data    = kb_data_sample,
+    Surv(month, status) ~ transplant + age + surgery,
+    data    = heart_pp,
     subject = "id",
     level   = 0.90
   )

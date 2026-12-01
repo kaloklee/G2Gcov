@@ -40,22 +40,18 @@
 <h2 class="pkg-version" data-toc-text="0.1.0" id="g2gcov-010">G2Gcov 0.1.0<a class="anchor" aria-label="anchor" href="#g2gcov-010"></a></h2>
 <ul><li>Initial CRAN release.</li>
 <li>
-<code><a href="../reference/G2G_static_MLE.html">G2G_static_MLE()</a></code>: maximum likelihood estimation for G2G models with time-invariant covariates. Includes input validation with informative error messages for missing columns, NA values, non-binary status, and degenerate data. <code><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv()</a></code> in the formula is read, not evaluated, so the survival package does not need to be attached.</li>
+<code><a href="../reference/G2G_varying_MLE.html">G2G_varying_MLE()</a></code>: maximum likelihood estimation for G2G models with time-varying covariates in person-period format. Supports inline right-hand side formula transformations and interactions, input validation, automatic covariate standardization with back-transformation of both coefficients and <code>alpha</code>, and Delta-method standard errors and Wald confidence intervals.</li>
 <li>
-<code><a href="../reference/G2G_varying_MLE.html">G2G_varying_MLE()</a></code>: maximum likelihood estimation for G2G models with time-varying covariates in person-period format. Includes the same input validation as the static version plus checks for binary status values, positive time periods, the presence of at least one event, and events occurring only in a subject’s final period. Rows may be supplied in any order.</li>
-<li>Both estimators report <code>r</code> and <code>alpha</code> with delta-method standard errors on the natural scale and 95% intervals computed on the log scale.</li>
+<code><a href="../reference/G2G_static_MLE.html">G2G_static_MLE()</a></code>: maximum likelihood estimation for G2G models with time-invariant covariates in standard single-record survival format.</li>
 <li>
-<code><a href="../reference/print.G2Gcov.html">print.G2Gcov()</a></code>: S3 print method for fitted model objects. Displays convergence status, log-likelihood, AIC, and a formatted parameter table with standard errors and 95% Wald confidence intervals.</li>
+<code><a href="../reference/G2G_varying_survival.html">G2G_varying_survival()</a></code>, <code><a href="../reference/G2G_varying_retention.html">G2G_varying_retention()</a></code>, <code><a href="../reference/G2G_static_survival.html">G2G_static_survival()</a></code>, and <code><a href="../reference/G2G_static_retention.html">G2G_static_retention()</a></code>: compute discrete-time survival curves and period-to-period retention rates.</li>
 <li>
-<code><a href="../reference/plot_p0.html">plot_p0()</a></code>: visualize the distribution of the baseline per-period event probability <code>p0 = 1 - exp(-lambda)</code> implied by the fitted Gamma distribution of <code>lambda</code>.</li>
+<code><a href="../reference/G2G_varying_posterior_p0.html">G2G_varying_posterior_p0()</a></code>, <code><a href="../reference/G2G_varying_cond_survival.html">G2G_varying_cond_survival()</a></code>, <code><a href="../reference/G2G_static_posterior_p.html">G2G_static_posterior_p()</a></code>, and <code><a href="../reference/G2G_static_cond_survival.html">G2G_static_cond_survival()</a></code>: posterior mean event probabilities and conditional survival forecasts given a subject’s observed survival history.</li>
 <li>
-<code>plot_survival_insample_g2g()</code>: in-sample G2G survivor curve.</li>
+<code><a href="../reference/print.G2Gcov.html">print.G2Gcov()</a></code>: S3 print method displaying convergence status, log-likelihood, AIC, and a formatted parameter table with standard errors and Wald confidence intervals.</li>
 <li>
-<code>plot_survival_holdout_g2g()</code>: hold-out G2G survivor curve fitted on training data.</li>
-<li>
-<code>plot_insample_holdout_paper()</code>: paper-style actual-vs-model survival and retention plots with optional group faceting.</li>
-<li>The model survivor curves chain together the mean model retention of the subjects at risk in each period, mirroring the Kaplan-Meier estimator.</li>
-<li>Includes <code>kb_data</code>, a sample person-period dataset used in the package vignettes, and <code>kb_covars_sample</code>, a small subset of it.</li>
+<code><a href="../reference/plot_p0.html">plot_p0()</a></code> and <code><a href="../reference/plot_lambda0.html">plot_lambda0()</a></code>: visualize the implied baseline event probability density (<code>p0</code>) and latent Gamma baseline rate density (<code>lambda0</code>).</li>
+<li>Re-exports <code><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">survival::Surv</a></code> so users do not need to attach <code>survival</code> separately.</li>
 </ul></div>
   </main></div>
 

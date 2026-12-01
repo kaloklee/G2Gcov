@@ -47,15 +47,25 @@ where \\C(t) = \sum\_{j=1}^{t} e^{z(j)\beta'}\\. The posterior mean of
 
 ``` r
 # \donttest{
-  data(kb_data_sample)
+  h <- survival::heart
+  heart_pp <- do.call(rbind, lapply(unique(h$id), function(pid) {
+    sub  <- h[h$id == pid, ]
+    n_mo <- max(1L, as.integer(ceiling(max(sub$stop) / 30)))
+    tr   <- if (any(sub$transplant == "1")) min(sub$start[sub$transplant == "1"]) else Inf
+    m    <- seq_len(n_mo)
+    data.frame(id = pid, month = m,
+               status = as.integer(any(sub$event == 1) & m == n_mo),
+               transplant = as.integer(tr < m * 30),
+               age = sub$age[1], surgery = sub$surgery[1])
+  }))
   fit <- G2G_varying_MLE(
-    Surv(week, status) ~ coupon + anyp,
-    data    = kb_data_sample,
+    Surv(month, status) ~ transplant + age + surgery,
+    data    = heart_pp,
     subject = "id"
   )
-  # A customer who has survived the first 8 weeks
-  hist <- kb_data_sample[kb_data_sample$id == 165, c("coupon", "anyp")][1:8, ]
+  # A subject who has survived the first 6 months
+  hist <- heart_pp[heart_pp$id == 78, c("transplant", "age", "surgery")][1:6, ]
   G2G_varying_posterior_p0(fit, hist)
-#> [1] 0.003069842
+#> [1] 0.08220273
 # }
 ```

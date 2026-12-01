@@ -25,26 +25,13 @@ Distribution with Time-Varying Covariates*. R package version 0.1.0,
       url = {https://CRAN.R-project.org/package=G2Gcov},
     }
 
-Fader P, Hardie B (2007). “How to Project Customer Retention.” *Journal
-of Interactive Marketing*, **21**(1), 76–90.
-
-    @Article{,
-      title = {How to Project Customer Retention},
-      author = {Peter S. Fader and Bruce G. S. Hardie},
-      journal = {Journal of Interactive Marketing},
-      year = {2007},
-      volume = {21},
-      number = {1},
-      pages = {76--90},
-    }
-
 Fader P, Hardie B, McCarthy D, Vaidyanathan R (2019). “Exploring the
 Equivalence of Two Common Mixture Models for Duration Data.” *The
 American Statistician*, **73**(3), 288–295.
 
     @Article{,
       title = {Exploring the Equivalence of Two Common Mixture Models for Duration Data},
-      author = {Peter S. Fader and Bruce G. S. Hardie and Daniel McCarthy and Ramkumar Vaidyanathan},
+      author = {Peter S. Fader and Bruce G. S. Hardie and Daniel McCarthy and Ramnath Vaidyanathan},
       journal = {The American Statistician},
       year = {2019},
       volume = {73},

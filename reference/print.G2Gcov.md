@@ -52,23 +52,24 @@ they print as `NA` and a note is added below the table.
 
 ``` r
 # \donttest{
-  data(kb_data_sample)
-  fit <- G2G_varying_MLE(Surv(week, status) ~ coupon + anyp,
-                         data = kb_data_sample, subject = "id")
+  fit <- G2G_static_MLE(Surv(time, status) ~ age + celltype,
+                        data = survival::veteran)
   print(fit)
 #> G2G Model Fit
 #> ---------------------------------------------------- 
 #> Convergence:       Converged (code 0)
-#> Log-likelihood:    -11.1869
-#> AIC:               30.3739
-#> Parameters:        4
+#> Log-likelihood:    -733.1773
+#> AIC:               1478.3546
+#> Parameters:        6
 #> 
 #> Coefficients:
-#>              Estimate Std.Error Lower.95   Upper.95
-#> r (shape)      0.0611    0.1047   0.0021     1.7580
-#> alpha (rate)   6.3229   31.1821   0.0004 99709.9104
-#> coupon        24.9515   22.4348 -19.0199    68.9230
-#> anyp          -0.0159    0.0554  -0.1246     0.0927
+#>                    Estimate  Std.Error Lower.95     Upper.95
+#> r (shape)           24.4605    65.4851   0.1287    4648.1721
+#> alpha (rate)      8031.0071 23544.1149  25.6651 2513022.5107
+#> age                  0.0074     0.0097  -0.0115       0.0264
+#> celltypesmallcell    1.0711     0.2450   0.5910       1.5513
+#> celltypeadeno        1.2015     0.2819   0.6489       1.7541
+#> celltypelarge        0.2415     0.2840  -0.3151       0.7981
 #> 
 #> Note: Wide confidence intervals for r and alpha reflect a flat likelihood ridge (common with small samples, few observed events, or very low unobserved heterogeneity). Interpret r and alpha jointly (e.g., via plot_p0() or plot_lambda0()).
 # }

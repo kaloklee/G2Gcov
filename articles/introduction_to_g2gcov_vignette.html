@@ -59,7 +59,7 @@
                         <h4 data-toc-skip class="author">Ka Lok Lee,
 Aaron Ramsey, and Noah Park</h4>
             
-            <h4 data-toc-skip class="date">2026-11-27</h4>
+            <h4 data-toc-skip class="date">2026-12-01</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/kaloklee/G2Gcov/blob/ka_manualQC/vignettes/introduction_to_g2gcov_vignette.rmd" class="external-link"><code>vignettes/introduction_to_g2gcov_vignette.rmd</code></a></small>
       <div class="d-none name"><code>introduction_to_g2gcov_vignette.rmd</code></div>
@@ -76,7 +76,7 @@ the Grassia(II)-Geometric (G2G) distribution for discrete-time duration
 data with both time-varying and time-invariant covariates and unobserved
 cross-sectional heterogeneity, following the methodology of Fader et
 al. (2019) and Fader and Hardie (2020). It also provides posterior
-updating given a customer’s survival history, with posterior mean event
+updating given a subject’s survival history, with posterior mean event
 probabilities and conditional survival forecasts.</p>
 <table class="table">
 <colgroup>
@@ -144,7 +144,7 @@ under static covariates</td>
 <td align="left">Posterior mean of the baseline per-period event
 probability
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mn>0</mn></msub><annotation encoding="application/x-tex">p_0</annotation></semantics></math>
-given a customer’s survived covariate history</td>
+given a subject’s survived covariate history</td>
 </tr>
 <tr class="odd">
 <td align="left"><code><a href="../reference/G2G_varying_cond_survival.html">G2G_varying_cond_survival()</a></code></td>
@@ -201,7 +201,7 @@ for uncensored and censored subjects, respectively.</p>
 <li>One row per subject per time period.</li>
 <li>A subject identifier column linking rows to the same
 individual.</li>
-<li>A duration-time index (<code>week</code> or <code>time</code>)
+<li>A duration-time index (<code>month</code> or <code>time</code>)
 measuring periods since the subject started observation. Every subject
 must begin at period <code>1</code> and run sequentially
 (<code>1, 2, 3, ...</code>) with no gaps or duplicates; late entry (left
@@ -230,7 +230,7 @@ factor)</td>
 </tr>
 <tr class="even">
 <td align="left">
-<code>week</code> (or <code>time</code>)</td>
+<code>month</code> (or <code>time</code>)</td>
 <td align="left">Integer</td>
 <td align="left">Sequential discrete duration-time index starting at 1
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mi>…</mi></mrow><annotation encoding="application/x-tex">1, 2, 3, \dots</annotation></semantics></math>)
@@ -244,7 +244,7 @@ the preceding periods; all 0s through the last observed period for
 censored subjects</td>
 </tr>
 <tr class="even">
-<td align="left"><code>coupon, anyp, ...</code></td>
+<td align="left"><code>transplant, age, ...</code></td>
 <td align="left">Numeric / Factor</td>
 <td align="left">Dynamic or static covariates (continuous, binary, or
 multi-level)</td>
@@ -258,52 +258,63 @@ treatment contrasts).</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="example-1-time-varying-covariates-kb_data_sample">Example 1: Time-Varying Covariates
-(<code>kb_data_sample</code>)<a class="anchor" aria-label="anchor" href="#example-1-time-varying-covariates-kb_data_sample"></a>
+<h2 id="example-1-time-varying-covariates-survivalheart">Example 1: Time-Varying Covariates
+(<code>survival::heart</code>)<a class="anchor" aria-label="anchor" href="#example-1-time-varying-covariates-survivalheart"></a>
 </h2>
-<blockquote>
-<p><strong>Note on Datasets:</strong> To ensure this vignette builds
-rapidly within CRAN limits, we evaluate the models using
-<code>kb_data_sample</code>, a 20-subject subset of the package’s full
-data intended for quick trials and interactive exploration. For full
-empirical analyses, simply use the entire cohort of 1,499 subjects via
-<code>kb_data &lt;- G2Gcov::kb_data</code>. The syntax remains
-identical.</p>
-</blockquote>
-<p>Each row in the data represents one customer-week. The covariates are
-<code>coupon</code> (aggregate coupon stock) and <code>anyp</code>, the
-standard scanner-data measure of promotional activity (%ACV with any
-promotion). We print the first two subjects (11 rows) to illustrate the
-person-period structure required for time-varying modeling.</p>
+<p>To demonstrate an <strong>individual- and time-varying</strong>
+covariate, we use the Stanford Heart Transplant dataset
+(<code><a href="https://rdrr.io/pkg/survival/man/heart.html" class="external-link">survival::heart</a></code>, 103 patients). Because
+<code><a href="https://rdrr.io/pkg/survival/man/heart.html" class="external-link">survival::heart</a></code> is stored in continuous
+<code>(start, stop]</code> daily intervals, we first convert it into
+discrete 30-day months so that it is in the <strong>person-period
+format</strong> required by <code><a href="../reference/G2G_varying_MLE.html">G2G_varying_MLE()</a></code>. In the
+resulting <code>heart_pp</code> data frame, <code>transplant</code>
+switches from <code>0</code> to <code>1</code> in each patient’s own
+transplant month, while <code>age</code> (already centered around age 48
+in <code><a href="https://rdrr.io/pkg/survival/man/heart.html" class="external-link">survival::heart</a></code>) and <code>surgery</code> (prior bypass
+surgery) remain fixed per patient.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/kaloklee/G2Gcov" class="external-link">G2Gcov</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/therneau/survival" class="external-link">survival</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Load the quick-start sample dataset</span></span>
-<span><span class="va">kb_data_sample</span> <span class="op">&lt;-</span> <span class="fu">G2Gcov</span><span class="fu">::</span><span class="va"><a href="../reference/kb_data_sample.html">kb_data_sample</a></span></span>
+<span><span class="co"># Convert survival::heart from (start, stop] daily intervals to monthly person-period format</span></span>
+<span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fu">survival</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/survival/man/heart.html" class="external-link">heart</a></span></span>
+<span><span class="va">heart_pp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">h</span><span class="op">$</span><span class="va">id</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">pid</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">sub</span>  <span class="op">&lt;-</span> <span class="va">h</span><span class="op">[</span><span class="va">h</span><span class="op">$</span><span class="va">id</span> <span class="op">==</span> <span class="va">pid</span>, <span class="op">]</span></span>
+<span>  <span class="va">n_mo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">ceiling</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">sub</span><span class="op">$</span><span class="va">stop</span><span class="op">)</span> <span class="op">/</span> <span class="fl">30</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">tr</span>   <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="va">sub</span><span class="op">$</span><span class="va">transplant</span> <span class="op">==</span> <span class="st">"1"</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">sub</span><span class="op">$</span><span class="va">start</span><span class="op">[</span><span class="va">sub</span><span class="op">$</span><span class="va">transplant</span> <span class="op">==</span> <span class="st">"1"</span><span class="op">]</span><span class="op">)</span> <span class="kw">else</span> <span class="cn">Inf</span></span>
+<span>  <span class="va">m</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_mo</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    id         <span class="op">=</span> <span class="va">pid</span>,</span>
+<span>    month      <span class="op">=</span> <span class="va">m</span>,</span>
+<span>    status     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="va">sub</span><span class="op">$</span><span class="va">event</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">m</span> <span class="op">==</span> <span class="va">n_mo</span><span class="op">)</span>,</span>
+<span>    transplant <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">tr</span> <span class="op">&lt;</span> <span class="va">m</span> <span class="op">*</span> <span class="fl">30</span><span class="op">)</span>,</span>
+<span>    age        <span class="op">=</span> <span class="va">sub</span><span class="op">$</span><span class="va">age</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>,</span>
+<span>    surgery    <span class="op">=</span> <span class="va">sub</span><span class="op">$</span><span class="va">surgery</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Inspect the person-period data structure (first two subjects)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">kb_data_sample</span>, <span class="fl">11</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    id week num_weeks censor coupon  anyp status</span></span>
-<span><span class="co">#&gt; 1  24    1         4      0   0.00 55.61      0</span></span>
-<span><span class="co">#&gt; 2  24    2         4      0   0.00 55.82      0</span></span>
-<span><span class="co">#&gt; 3  24    3         4      0   0.02 55.65      0</span></span>
-<span><span class="co">#&gt; 4  24    4         4      0   0.13 81.17      1</span></span>
-<span><span class="co">#&gt; 5  49    1         7      0   0.00 55.61      0</span></span>
-<span><span class="co">#&gt; 6  49    2         7      0   0.00 55.82      0</span></span>
-<span><span class="co">#&gt; 7  49    3         7      0   0.02 55.65      0</span></span>
-<span><span class="co">#&gt; 8  49    4         7      0   0.13 81.17      0</span></span>
-<span><span class="co">#&gt; 9  49    5         7      0   0.08 74.45      0</span></span>
-<span><span class="co">#&gt; 10 49    6         7      0   0.04 73.82      0</span></span>
-<span><span class="co">#&gt; 11 49    7         7      0   0.02 46.83      1</span></span></code></pre></div>
-<p>We estimate the model by directly supplying the formula and the
-subject identifier. Please note that both estimation functions require
-at least one covariate on the right-hand side of the formula.</p>
+<span><span class="co"># Inspect the person-period structure (notice Patient 4 switching transplant from 0 to 1)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">heart_pp</span>, <span class="fl">10</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    id month status transplant    age surgery</span></span>
+<span><span class="co">#&gt; 1   1     1      0          0 -17.16       0</span></span>
+<span><span class="co">#&gt; 2   1     2      1          0 -17.16       0</span></span>
+<span><span class="co">#&gt; 3   2     1      1          0   3.84       0</span></span>
+<span><span class="co">#&gt; 4   3     1      1          1   6.30       0</span></span>
+<span><span class="co">#&gt; 5   4     1      0          0  -7.74       0</span></span>
+<span><span class="co">#&gt; 6   4     2      1          1  -7.74       0</span></span>
+<span><span class="co">#&gt; 7   5     1      1          0 -27.21       0</span></span>
+<span><span class="co">#&gt; 8   6     1      1          0   6.60       0</span></span>
+<span><span class="co">#&gt; 9   7     1      0          0   2.87       0</span></span>
+<span><span class="co">#&gt; 10  7     2      0          1   2.87       0</span></span></code></pre></div>
+<p>With the data in person-period format, we estimate the model by
+supplying the formula and the subject identifier. Please note that both
+estimation functions require at least one covariate on the right-hand
+side of the formula.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Estimate the discrete-time model with dynamic marketing covariates</span></span>
+<code class="sourceCode R"><span><span class="co"># Estimate the discrete-time model with an individual time-varying covariate</span></span>
 <span><span class="va">fit_varying</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/G2G_varying_MLE.html">G2G_varying_MLE</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">week</span>, <span class="va">status</span><span class="op">)</span> <span class="op">~</span> <span class="va">coupon</span> <span class="op">+</span> <span class="va">anyp</span>,</span>
-<span>  data    <span class="op">=</span> <span class="va">kb_data_sample</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">month</span>, <span class="va">status</span><span class="op">)</span> <span class="op">~</span> <span class="va">transplant</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">surgery</span>,</span>
+<span>  data    <span class="op">=</span> <span class="va">heart_pp</span>,</span>
 <span>  subject <span class="op">=</span> <span class="st">"id"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -312,22 +323,17 @@ at least one covariate on the right-hand side of the formula.</p>
 <span><span class="co">#&gt; G2G Model Fit</span></span>
 <span><span class="co">#&gt; ---------------------------------------------------- </span></span>
 <span><span class="co">#&gt; Convergence:       Converged (code 0)</span></span>
-<span><span class="co">#&gt; Log-likelihood:    -11.1869</span></span>
-<span><span class="co">#&gt; AIC:               30.3739</span></span>
-<span><span class="co">#&gt; Parameters:        4</span></span>
+<span><span class="co">#&gt; Log-likelihood:    -234.2438</span></span>
+<span><span class="co">#&gt; AIC:               478.4877</span></span>
+<span><span class="co">#&gt; Parameters:        5</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Coefficients:</span></span>
-<span><span class="co">#&gt;              Estimate Std.Error Lower.95   Upper.95</span></span>
-<span><span class="co">#&gt; r (shape)      0.0611    0.1047   0.0021     1.7580</span></span>
-<span><span class="co">#&gt; alpha (rate)   6.3229   31.1821   0.0004 99709.9104</span></span>
-<span><span class="co">#&gt; coupon        24.9515   22.4348 -19.0199    68.9230</span></span>
-<span><span class="co">#&gt; anyp          -0.0159    0.0554  -0.1246     0.0927</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Note: Wide confidence intervals for r and alpha reflect a flat likelihood ridge (common with small samples, few observed events, or very low unobserved heterogeneity). Interpret r and alpha jointly (e.g., via plot_p0() or plot_lambda0()).</span></span></code></pre></div>
-<p>Because <code>kb_data_sample</code> contains only 20 subjects (and
-just 2 observed events), the point estimates above — such as
-<code>coupon = 24.95</code>, whose confidence interval spans zero — are
-purely illustrative and not substantively meaningful.</p>
+<span><span class="co">#&gt;              Estimate Std.Error Lower.95 Upper.95</span></span>
+<span><span class="co">#&gt; r (shape)      0.6771    0.1839   0.3976   1.1530</span></span>
+<span><span class="co">#&gt; alpha (rate)   1.2259    0.5593   0.5013   2.9979</span></span>
+<span><span class="co">#&gt; transplant    -0.6998    0.3635  -1.4123   0.0127</span></span>
+<span><span class="co">#&gt; age            0.0416    0.0202   0.0020   0.0812</span></span>
+<span><span class="co">#&gt; surgery       -1.6220    0.5783  -2.7555  -0.4885</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="interpreting-the-coefficients">Interpreting the Coefficients<a class="anchor" aria-label="anchor" href="#interpreting-the-coefficients"></a>
 </h3>
@@ -353,11 +359,13 @@ lowers it (longer durations).</p>
 with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>∼</mo><mtext mathvariant="normal">Gamma</mtext><mo stretchy="false" form="prefix">(</mo><mi>r</mi><mo>,</mo><mi>α</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\lambda \sim \text{Gamma}(r, \alpha)</annotation></semantics></math>,
 describes subjects at zero for numeric covariates and at the reference
-level of each factor.</p>
+level of each factor (here, a 48-year-old patient without prior bypass
+surgery and prior to transplant).</p>
 <p>Hazard ratios are expressed per unit of each covariate, so raw
 coefficients are not comparable across covariates measured on different
-scales, such as <code>coupon</code> and <code>anyp</code>. To make an
-effect concrete, compute the hazard ratio for a meaningful change
+scales, such as binary <code>transplant</code> and continuous
+<code>age</code>. To make an effect concrete, compute the hazard ratio
+for a meaningful change
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="normal">Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>e</mi><mrow><msub><mi>β</mi><mi>k</mi></msub><mi mathvariant="normal">Δ</mi></mrow></msup><annotation encoding="application/x-tex">e^{\beta_k \Delta}</annotation></semantics></math>.
 An effect is distinguishable from zero when the confidence interval for
@@ -415,7 +423,7 @@ standardization techniques.</li>
 <h3 id="visualizations-and-projections">Visualizations and Projections<a class="anchor" aria-label="anchor" href="#visualizations-and-projections"></a>
 </h3>
 <p>We can visualize the implied population heterogeneity either on the
-baseline weekly event probability scale
+baseline monthly event probability scale
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mn>0</mn></msub><annotation encoding="application/x-tex">p_0</annotation></semantics></math>)
 or directly on the underlying Gamma baseline rate scale
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\lambda_0</annotation></semantics></math>):</p>
@@ -430,31 +438,30 @@ or directly on the underlying Gamma baseline rate scale
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>:</strong>
-The standard errors of
+In both examples in this vignette,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
-can be several times larger than the estimates themselves (as flagged by
-the note from <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>), particularly in small samples or
-when unobserved heterogeneity is low. This reflects a flat likelihood
-ridge where
+are well-identified with tight confidence intervals. In small samples or
+datasets with very little unobserved heterogeneity, the standard errors
+of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+can be several times larger than the estimates themselves (flagged by a
+note from <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>). That reflects a flat likelihood ridge
+where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
 trade off — many
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>r</mi><mo>,</mo><mi>α</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(r, \alpha)</annotation></semantics></math>
-combinations imply very similar mixing distributions. Interpret them
-jointly through the implied distributions shown by
-<code><a href="../reference/plot_p0.html">plot_p0()</a></code> and <code><a href="../reference/plot_lambda0.html">plot_lambda0()</a></code>, rather than one
-at a time. (In Example 2 below, large
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
-similarly reflect very little unobserved heterogeneity, meaning the
-model is close to a homogeneous geometric model.)</p>
+combinations imply very similar mixing distributions. In such cases,
+interpret them jointly through <code><a href="../reference/plot_p0.html">plot_p0()</a></code> and
+<code><a href="../reference/plot_lambda0.html">plot_lambda0()</a></code>, rather than one at a time.</p>
 </blockquote>
 <p>Next, we extract the survival curve explicitly using
-<code><a href="../reference/G2G_varying_survival.html">G2G_varying_survival()</a></code> by passing a specific customer’s
+<code><a href="../reference/G2G_varying_survival.html">G2G_varying_survival()</a></code> by passing a specific subject’s
 covariate path, and plot the predicted step-function. The returned
 vector has length
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">T + 1</annotation></semantics></math>
@@ -467,12 +474,12 @@ with
 followed by
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>…</mi><mo>,</mo><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">S(1), \dots, S(T)</annotation></semantics></math>:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Predict individual survival curve S(t) along a specific customer trajectory</span></span>
-<span><span class="co"># (Subject 165 is a censored subject observed for all 24 weeks)</span></span>
-<span><span class="va">customer_path</span> <span class="op">&lt;-</span> <span class="va">kb_data_sample</span><span class="op">[</span><span class="va">kb_data_sample</span><span class="op">$</span><span class="va">id</span> <span class="op">==</span> <span class="fl">165</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"coupon"</span>, <span class="st">"anyp"</span><span class="op">)</span><span class="op">]</span></span>
+<code class="sourceCode R"><span><span class="co"># Predict individual survival curve S(t) along a specific trajectory</span></span>
+<span><span class="co"># (Patient 78 is a censored patient observed for 18 months who received a transplant)</span></span>
+<span><span class="va">patient_path</span> <span class="op">&lt;-</span> <span class="va">heart_pp</span><span class="op">[</span><span class="va">heart_pp</span><span class="op">$</span><span class="va">id</span> <span class="op">==</span> <span class="fl">78</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"transplant"</span>, <span class="st">"age"</span>, <span class="st">"surgery"</span><span class="op">)</span><span class="op">]</span></span>
 <span></span>
 <span><span class="co"># Compute the survival curve predictions explicitly (t = 0, 1, ..., T)</span></span>
-<span><span class="va">surv_est</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/G2G_varying_survival.html">G2G_varying_survival</a></span><span class="op">(</span>solution <span class="op">=</span> <span class="va">fit_varying</span>, X_mat <span class="op">=</span> <span class="va">customer_path</span><span class="op">)</span></span>
+<span><span class="va">surv_est</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/G2G_varying_survival.html">G2G_varying_survival</a></span><span class="op">(</span>solution <span class="op">=</span> <span class="va">fit_varying</span>, X_mat <span class="op">=</span> <span class="va">patient_path</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Plot the predicted survival curve using base R graphics</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
@@ -481,9 +488,9 @@ followed by
 <span>  type <span class="op">=</span> <span class="st">"s"</span>,  <span class="co"># Step function for discrete time</span></span>
 <span>  col  <span class="op">=</span> <span class="st">"blue"</span>,</span>
 <span>  lwd  <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>  xlab <span class="op">=</span> <span class="st">"Week"</span>,</span>
+<span>  xlab <span class="op">=</span> <span class="st">"Month"</span>,</span>
 <span>  ylab <span class="op">=</span> <span class="st">"Survival Probability"</span>,</span>
-<span>  main <span class="op">=</span> <span class="st">"G2G Predicted Survival Curve (Subject 165)"</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"G2G Predicted Survival Curve (Patient 78)"</span>,</span>
 <span>  ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><img src="introduction_to_g2gcov_vignette_files/figure-html/plot-survival-varying-1.png" class="r-plt" alt="" width="672"></p>
@@ -492,78 +499,80 @@ function, defined as
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R(t) = S(t)/S(t-1)</annotation></semantics></math>
 for
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>T</mi></mrow><annotation encoding="application/x-tex">t = 1, \dots, T</annotation></semantics></math>,
-along that same dynamic customer path using
-<code><a href="../reference/G2G_varying_retention.html">G2G_varying_retention()</a></code>. Like
-<code><a href="../reference/G2G_varying_survival.html">G2G_varying_survival()</a></code>, it returns a vector of length
+along that same dynamic path using <code><a href="../reference/G2G_varying_retention.html">G2G_varying_retention()</a></code>.
+Like <code><a href="../reference/G2G_varying_survival.html">G2G_varying_survival()</a></code>, it returns a vector of length
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">T + 1</annotation></semantics></math>
 with a leading <code>1</code> at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">t = 0</annotation></semantics></math>
 so the two vectors align:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Compute period-to-period retention R(t) = S(t)/S(t-1) (t = 0, 1, ..., T)</span></span>
-<span><span class="va">ret_est</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/G2G_varying_retention.html">G2G_varying_retention</a></span><span class="op">(</span>solution <span class="op">=</span> <span class="va">fit_varying</span>, X_mat <span class="op">=</span> <span class="va">customer_path</span><span class="op">)</span></span>
+<span><span class="va">ret_est</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/G2G_varying_retention.html">G2G_varying_retention</a></span><span class="op">(</span>solution <span class="op">=</span> <span class="va">fit_varying</span>, X_mat <span class="op">=</span> <span class="va">patient_path</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Display the first few periods</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Week <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">ret_est</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span>, Retention <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ret_est</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Week Retention</span></span>
-<span><span class="co">#&gt; 1    0    1.0000</span></span>
-<span><span class="co">#&gt; 2    1    0.9961</span></span>
-<span><span class="co">#&gt; 3    2    0.9964</span></span>
-<span><span class="co">#&gt; 4    3    0.9947</span></span>
-<span><span class="co">#&gt; 5    4    0.9640</span></span>
-<span><span class="co">#&gt; 6    5    0.9913</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Month <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">ret_est</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span>, Retention <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ret_est</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   Month Retention</span></span>
+<span><span class="co">#&gt; 1     0    1.0000</span></span>
+<span><span class="co">#&gt; 2     1    0.6618</span></span>
+<span><span class="co">#&gt; 3     2    0.7752</span></span>
+<span><span class="co">#&gt; 4     3    0.8314</span></span>
+<span><span class="co">#&gt; 5     4    0.8651</span></span>
+<span><span class="co">#&gt; 6     5    0.8875</span></span></code></pre></div>
 <hr>
 </div>
 </div>
 <div class="section level2">
-<h2 id="example-2-time-invariant-covariates-survivalveteran">Example 2: Time-Invariant Covariates
-(<code>survival::veteran</code>)<a class="anchor" aria-label="anchor" href="#example-2-time-invariant-covariates-survivalveteran"></a>
+<h2 id="example-2-time-invariant-covariates-survivalrotterdam">Example 2: Time-Invariant Covariates
+(<code>survival::rotterdam</code>)<a class="anchor" aria-label="anchor" href="#example-2-time-invariant-covariates-survivalrotterdam"></a>
 </h2>
 <p>If covariates are fixed for each subject, the cumulative hazard
 simplifies. <code><a href="../reference/G2G_static_MLE.html">G2G_static_MLE()</a></code> handles data in traditional
 cross-sectional format (one row per subject) and automatically manages
-factor variables like <code>celltype</code>. We demonstrate this using
-the <code><a href="https://rdrr.io/pkg/survival/man/veteran.html" class="external-link">survival::veteran</a></code> dataset.</p>
+factor variables like tumor <code>size</code> (<code>&lt;=20</code>,
+<code>20-50</code>, <code>&gt;50</code>). We demonstrate this using the
+Rotterdam breast cancer dataset (<code><a href="https://rdrr.io/pkg/survival/man/rotterdam.html" class="external-link">survival::rotterdam</a></code>, 2,982
+patients), binning recurrence time (<code>rtime</code>, in days) into
+discrete years:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">vet</span> <span class="op">&lt;-</span> <span class="fu">survival</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/survival/man/veteran.html" class="external-link">veteran</a></span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">rt</span> <span class="op">&lt;-</span> <span class="fu">survival</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/survival/man/rotterdam.html" class="external-link">rotterdam</a></span></span>
+<span><span class="va">rt</span><span class="op">$</span><span class="va">yr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">ceiling</a></span><span class="op">(</span><span class="va">rt</span><span class="op">$</span><span class="va">rtime</span> <span class="op">/</span> <span class="fl">365</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Using 99% confidence limits in this example</span></span>
 <span><span class="va">fit_static</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/G2G_static_MLE.html">G2G_static_MLE</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">status</span><span class="op">)</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">celltype</span>,</span>
-<span>  data  <span class="op">=</span> <span class="va">vet</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">yr</span>, <span class="va">recur</span><span class="op">)</span> <span class="op">~</span> <span class="va">hormon</span> <span class="op">+</span> <span class="va">size</span> <span class="op">+</span> <span class="va">nodes</span>,</span>
+<span>  data  <span class="op">=</span> <span class="va">rt</span>,</span>
 <span>  level <span class="op">=</span> <span class="fl">0.99</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># View parameter estimates and model convergence for the static baseline</span></span>
+<span><span class="co"># View parameter estimates and model convergence for the static model</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit_static</span><span class="op">)</span></span>
 <span><span class="co">#&gt; G2G Model Fit</span></span>
 <span><span class="co">#&gt; ---------------------------------------------------- </span></span>
 <span><span class="co">#&gt; Convergence:       Converged (code 0)</span></span>
-<span><span class="co">#&gt; Log-likelihood:    -733.1773</span></span>
-<span><span class="co">#&gt; AIC:               1478.3546</span></span>
+<span><span class="co">#&gt; Log-likelihood:    -4973.352</span></span>
+<span><span class="co">#&gt; AIC:               9958.7039</span></span>
 <span><span class="co">#&gt; Parameters:        6</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Coefficients:</span></span>
-<span><span class="co">#&gt;                    Estimate  Std.Error Lower.99     Upper.99</span></span>
-<span><span class="co">#&gt; r (shape)           24.4605    65.4851   0.0248 2.417343e+04</span></span>
-<span><span class="co">#&gt; alpha (rate)      8031.0071 23544.1149   4.2191 1.528679e+07</span></span>
-<span><span class="co">#&gt; age                  0.0074     0.0097  -0.0175 3.230000e-02</span></span>
-<span><span class="co">#&gt; celltypesmallcell    1.0711     0.2450   0.4401 1.702200e+00</span></span>
-<span><span class="co">#&gt; celltypeadeno        1.2015     0.2819   0.4753 1.927800e+00</span></span>
-<span><span class="co">#&gt; celltypelarge        0.2415     0.2840  -0.4900 9.730000e-01</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Note: Wide confidence intervals for r and alpha reflect a flat likelihood ridge (common with small samples, few observed events, or very low unobserved heterogeneity). Interpret r and alpha jointly (e.g., via plot_p0() or plot_lambda0()).</span></span></code></pre></div>
-<p>We plot the baseline event probability and baseline rate
-distributions at reference covariate values (squamous cell type and
-<code>age = 0</code>). The first level of a factor is its reference
-category (here <code>squamous</code>). For <code>character</code>
-vectors, the first level is the first value in sorted order; use
-<code><a href="https://rdrr.io/r/stats/relevel.html" class="external-link">relevel()</a></code> or <code>factor(x, levels = ...)</code> to choose
-a different reference. Note that <code>age = 0</code> is an
-extrapolation outside the observed age range of <code>veteran</code>;
-centering <code>age</code> (for example, using <code>I(age - 60)</code>
-in <code><a href="../reference/G2G_static_MLE.html">G2G_static_MLE()</a></code>) can provide a more substantively
-meaningful baseline:</p>
+<span><span class="co">#&gt;              Estimate Std.Error Lower.99 Upper.99</span></span>
+<span><span class="co">#&gt; r (shape)      1.3000    0.1511   0.9636   1.7539</span></span>
+<span><span class="co">#&gt; alpha (rate)  20.8318    2.9707  14.4278  30.0783</span></span>
+<span><span class="co">#&gt; hormon        -0.2253    0.1054  -0.4969   0.0463</span></span>
+<span><span class="co">#&gt; size20-50      0.4962    0.0718   0.3114   0.6810</span></span>
+<span><span class="co">#&gt; size&gt;50        0.7532    0.1167   0.4527   1.0537</span></span>
+<span><span class="co">#&gt; nodes          0.1216    0.0084   0.1000   0.1432</span></span></code></pre></div>
+<p>We plot the baseline annual recurrence probability and baseline rate
+distributions at reference covariate values (<code>hormon = 0</code>,
+tumor <code>size = "&lt;=20"</code>, and <code>nodes = 0</code>). The
+first level of a factor is its reference category (here
+<code>&lt;=20</code>). For <code>character</code> vectors, the first
+level is the first value in sorted order; use <code><a href="https://rdrr.io/r/stats/relevel.html" class="external-link">relevel()</a></code> or
+<code>factor(x, levels = ...)</code> to choose a different reference.
+Notice that unlike Example 1 (where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>&lt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">r &lt; 1</annotation></semantics></math>
+gave an L-shaped density unbounded at 0), here
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">r &gt; 1</annotation></semantics></math>
+produces a smooth, unimodal mixing distribution:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_p0.html">plot_p0</a></span><span class="op">(</span><span class="va">fit_static</span><span class="op">)</span></span></code></pre></div>
 <p><img src="introduction_to_g2gcov_vignette_files/figure-html/plot-p0-static-1.png" class="r-plt" alt="" width="672"></p>
@@ -581,11 +590,12 @@ and each function returns a vector of length
 covering
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>T</mi></mrow><annotation encoding="application/x-tex">t = 0, 1, \dots, T</annotation></semantics></math>:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Predict survival up to t = 150 days for a 49-year-old with squamous cell cancer</span></span>
+<code class="sourceCode R"><span><span class="co"># Predict recurrence-free survival up to t = 15 years for a patient with</span></span>
+<span><span class="co"># hormon = 0, tumor size 20-50 mm, and 2 positive lymph nodes</span></span>
 <span><span class="va">surv_static</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/G2G_static_survival.html">G2G_static_survival</a></span><span class="op">(</span></span>
 <span>  <span class="va">fit_static</span>,</span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>age <span class="op">=</span> <span class="fl">49</span>, celltype <span class="op">=</span> <span class="st">"squamous"</span><span class="op">)</span>,</span>
-<span>  <span class="fl">150</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>hormon <span class="op">=</span> <span class="fl">0</span>, size <span class="op">=</span> <span class="st">"20-50"</span>, nodes <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>,</span>
+<span>  <span class="fl">15</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
@@ -594,42 +604,86 @@ covering
 <span>  type <span class="op">=</span> <span class="st">"s"</span>,</span>
 <span>  col  <span class="op">=</span> <span class="st">"red"</span>,</span>
 <span>  lwd  <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>  xlab <span class="op">=</span> <span class="st">"Days"</span>,</span>
-<span>  ylab <span class="op">=</span> <span class="st">"Survival Probability"</span>,</span>
+<span>  xlab <span class="op">=</span> <span class="st">"Years"</span>,</span>
+<span>  ylab <span class="op">=</span> <span class="st">"Recurrence-Free Survival Probability"</span>,</span>
 <span>  main <span class="op">=</span> <span class="st">"G2G Predicted Survival Curve (Static Profile)"</span>,</span>
 <span>  ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><img src="introduction_to_g2gcov_vignette_files/figure-html/plot-survival-static-1.png" class="r-plt" alt="" width="672"></p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Predict period-to-period retention across the first 10 days (t = 0 to 10)</span></span>
+<code class="sourceCode R"><span><span class="co"># Predict annual retention across the first 10 years (t = 0 to 10)</span></span>
 <span><span class="va">ret_static</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/G2G_static_retention.html">G2G_static_retention</a></span><span class="op">(</span></span>
 <span>  <span class="va">fit_static</span>,</span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>age <span class="op">=</span> <span class="fl">49</span>, celltype <span class="op">=</span> <span class="st">"squamous"</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>hormon <span class="op">=</span> <span class="fl">0</span>, size <span class="op">=</span> <span class="st">"20-50"</span>, nodes <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  <span class="fl">10</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Day <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">ret_static</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span>, Retention <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ret_static</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    Day Retention</span></span>
-<span><span class="co">#&gt; 1    0    1.0000</span></span>
-<span><span class="co">#&gt; 2    1    0.9956</span></span>
-<span><span class="co">#&gt; 3    2    0.9956</span></span>
-<span><span class="co">#&gt; 4    3    0.9956</span></span>
-<span><span class="co">#&gt; 5    4    0.9956</span></span>
-<span><span class="co">#&gt; 6    5    0.9956</span></span>
-<span><span class="co">#&gt; 7    6    0.9956</span></span>
-<span><span class="co">#&gt; 8    7    0.9956</span></span>
-<span><span class="co">#&gt; 9    8    0.9956</span></span>
-<span><span class="co">#&gt; 10   9    0.9956</span></span>
-<span><span class="co">#&gt; 11  10    0.9956</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">ret_static</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span>, Retention <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ret_static</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    Year Retention</span></span>
+<span><span class="co">#&gt; 1     0    1.0000</span></span>
+<span><span class="co">#&gt; 2     1    0.8829</span></span>
+<span><span class="co">#&gt; 3     2    0.8926</span></span>
+<span><span class="co">#&gt; 4     3    0.9008</span></span>
+<span><span class="co">#&gt; 5     4    0.9078</span></span>
+<span><span class="co">#&gt; 6     5    0.9139</span></span>
+<span><span class="co">#&gt; 7     6    0.9192</span></span>
+<span><span class="co">#&gt; 8     7    0.9240</span></span>
+<span><span class="co">#&gt; 9     8    0.9282</span></span>
+<span><span class="co">#&gt; 10    9    0.9319</span></span>
+<span><span class="co">#&gt; 11   10    0.9353</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="assessing-cohort-fit-population-averaged-g2g-vs--kaplanmeier">Assessing Cohort Fit: Population-Averaged G2G vs. Kaplan–Meier<a class="anchor" aria-label="anchor" href="#assessing-cohort-fit-population-averaged-g2g-vs--kaplanmeier"></a>
+</h3>
+<p>Because static covariates remain fixed over time (future covariates
+are identical to historical covariates), we can evaluate
+<code><a href="../reference/G2G_static_survival.html">G2G_static_survival()</a></code> for every subject in the cohort over
+a common horizon, average the individual curves, and compare the
+resulting population-averaged G2G curve directly against the empirical
+Kaplan–Meier estimate:</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Compute G2G survival curve for every patient up to t = 15 years and average</span></span>
+<span><span class="va">T_max</span>  <span class="op">&lt;-</span> <span class="fl">15L</span></span>
+<span><span class="va">cov_df</span> <span class="op">&lt;-</span> <span class="va">rt</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hormon"</span>, <span class="st">"size"</span>, <span class="st">"nodes"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">S_mat</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">rt</span><span class="op">)</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/G2G_static_survival.html">G2G_static_survival</a></span><span class="op">(</span><span class="va">fit_static</span>, <span class="va">cov_df</span><span class="op">[</span><span class="va">i</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>, <span class="va">T_max</span><span class="op">)</span></span>
+<span><span class="op">}</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="va">T_max</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">S_g2g_avg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowMeans</a></span><span class="op">(</span><span class="va">S_mat</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Empirical Kaplan-Meier curve on the same discrete yearly grid</span></span>
+<span><span class="va">km</span> <span class="op">&lt;-</span> <span class="fu">survival</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/survfit.html" class="external-link">survfit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">yr</span>, <span class="va">recur</span><span class="op">)</span> <span class="op">~</span> <span class="fl">1</span>, data <span class="op">=</span> <span class="va">rt</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
+<span>  <span class="va">km</span>, xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">T_max</span><span class="op">)</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  col <span class="op">=</span> <span class="st">"black"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, conf.int <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  xlab <span class="op">=</span> <span class="st">"Years"</span>, ylab <span class="op">=</span> <span class="st">"Recurrence-Free Survival Probability"</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"Rotterdam Cohort: Kaplan-Meier vs. Population-Averaged G2G"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="va">T_max</span>, <span class="va">S_g2g_avg</span>, type <span class="op">=</span> <span class="st">"s"</span>, col <span class="op">=</span> <span class="st">"red3"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span></span>
+<span>  <span class="st">"topright"</span>,</span>
+<span>  legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Kaplan-Meier (95% CI)"</span>, <span class="st">"G2G population average"</span><span class="op">)</span>,</span>
+<span>  col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"black"</span>, <span class="st">"red3"</span><span class="op">)</span>, lwd <span class="op">=</span> <span class="fl">2</span>, lty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, bty <span class="op">=</span> <span class="st">"n"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="introduction_to_g2gcov_vignette_files/figure-html/km-vs-g2g-static-1.png" class="r-plt" alt="" width="672"></p>
+<blockquote>
+<p><strong>Note on time-varying models:</strong> This direct
+cohort-averaging check is generally not possible with
+<code><a href="../reference/G2G_varying_survival.html">G2G_varying_survival()</a></code>, because a subject’s time-varying
+covariate data are no longer available after their event occurs (or
+after censoring). In the static case, future covariates are the same as
+historical covariates, so every subject’s full survival curve can be
+projected over the entire horizon and averaged.</p>
+</blockquote>
 <hr>
+</div>
 </div>
 <div class="section level2">
 <h2 id="posterior-quantities-given-survival-history">Posterior Quantities Given Survival History<a class="anchor" aria-label="anchor" href="#posterior-quantities-given-survival-history"></a>
 </h2>
-<p>A customer who has gone several periods without the event has told us
+<p>A subject who has gone several periods without the event has told us
 something about their own baseline rate
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>:
-customers with a high
+subjects with a high
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
 are less likely to still be around. <code>G2Gcov</code> turns this into
 two kinds of answers, for both the time-varying and the time-invariant
@@ -640,7 +694,7 @@ probability</strong> after the observed survival history, and</li>
 <li>the <strong>conditional survival probabilities</strong> for the
 periods ahead, given survival through the history.</li>
 </ul>
-<p>Throughout, the customer has survived (no event) through period
+<p>Throughout, the subject has survived (no event) through period
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
 with covariates
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>…</mi><mo>,</mo><mi>z</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">z(1), \dots, z(t)</annotation></semantics></math>,
@@ -870,90 +924,97 @@ periods, which is one minus the first step of
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
 and ignore the uncertainty in those estimates. The values should be read
-as updates of the fitted model for one customer, not as intervals.</p>
+as updates of the fitted model for one subject, not as intervals.</p>
 </blockquote>
 </div>
 <div class="section level3">
 <h3 id="example-time-varying-covariates">Example: Time-Varying Covariates<a class="anchor" aria-label="anchor" href="#example-time-varying-covariates"></a>
 </h3>
-<p>We reuse <code>fit_varying</code> and <code>customer_path</code>
-(Subject 165, observed event-free for 24 weeks) from Example 1. Treating
-the first half of the customer’s observed path (weeks 1–12) as the
-survived history and the second half (weeks 13–24) as the planned
+<blockquote>
+<p><strong>Marketing vs. clinical context:</strong> Forecasting
+conditional survival over a <em>planned</em> future covariate path — and
+leveraging the posterior baseline
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mn>0</mn></msub><annotation encoding="application/x-tex">p_0</annotation></semantics></math>
+— is especially natural in <strong>marketing and subscription
+settings</strong> (for example, evaluating how a planned schedule of
+future promotions, discounts, or outreach campaigns will affect
+retention for a customer who has already survived
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
+periods). In those settings, future covariates are genuinely exogenous
+and under the decision-maker’s control, unlike clinical events such as
+transplants. We reuse <code>fit_varying</code> and
+<code>patient_path</code> (Patient 78, observed event-free for 18
+months) from Example 1 here simply to illustrate the mechanics.</p>
+</blockquote>
+<p>Treating the first half of the observed path (months 1–9) as the
+survived history and the second half (months 10–18) as the planned
 covariates for the periods ahead:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># First half of the observed path = survived history; second half = planned path</span></span>
-<span><span class="va">n_hist</span>      <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">customer_path</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">hist_path</span>   <span class="op">&lt;-</span> <span class="va">customer_path</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_hist</span><span class="op">)</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span></span>
-<span><span class="va">future_path</span> <span class="op">&lt;-</span> <span class="va">customer_path</span><span class="op">[</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_hist</span><span class="op">)</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span></span>
+<span><span class="va">n_hist</span>      <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">patient_path</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">hist_path</span>   <span class="op">&lt;-</span> <span class="va">patient_path</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_hist</span><span class="op">)</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span></span>
+<span><span class="va">future_path</span> <span class="op">&lt;-</span> <span class="va">patient_path</span><span class="op">[</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_hist</span><span class="op">)</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span></span>
 <span></span>
 <span><span class="co"># Posterior mean of the baseline p0 after the history, versus the prior mean</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>prior     <span class="op">=</span> <span class="fu"><a href="../reference/G2G_varying_posterior_p0.html">G2G_varying_posterior_p0</a></span><span class="op">(</span><span class="va">fit_varying</span><span class="op">)</span>,</span>
 <span>  posterior <span class="op">=</span> <span class="fu"><a href="../reference/G2G_varying_posterior_p0.html">G2G_varying_posterior_p0</a></span><span class="op">(</span><span class="va">fit_varying</span>, <span class="va">hist_path</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;       prior   posterior </span></span>
-<span><span class="co">#&gt; 0.008924056 0.002335981</span></span></code></pre></div>
+<span><span class="co">#&gt;      prior  posterior </span></span>
+<span><span class="co">#&gt; 0.33227042 0.06579711</span></span></code></pre></div>
 <p>The posterior mean of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mn>0</mn></msub><annotation encoding="application/x-tex">p_0</annotation></semantics></math>
-is below the prior mean because the customer has survived. The
+is below the prior mean because the subject has survived. The
 conditional survival function then gives the probability of surviving
 each of the next periods under the planned covariates, given survival
 through the history:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cond_surv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/G2G_varying_cond_survival.html">G2G_varying_cond_survival</a></span><span class="op">(</span><span class="va">fit_varying</span>, <span class="va">hist_path</span>, <span class="va">future_path</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>AdditionalWeeks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">cond_surv</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span>,</span>
-<span>           Probability     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">cond_surv</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    AdditionalWeeks Probability</span></span>
-<span><span class="co">#&gt; 1                0      1.0000</span></span>
-<span><span class="co">#&gt; 2                1      0.9953</span></span>
-<span><span class="co">#&gt; 3                2      0.9926</span></span>
-<span><span class="co">#&gt; 4                3      0.9914</span></span>
-<span><span class="co">#&gt; 5                4      0.9903</span></span>
-<span><span class="co">#&gt; 6                5      0.9892</span></span>
-<span><span class="co">#&gt; 7                6      0.9883</span></span>
-<span><span class="co">#&gt; 8                7      0.9869</span></span>
-<span><span class="co">#&gt; 9                8      0.9853</span></span>
-<span><span class="co">#&gt; 10               9      0.9835</span></span>
-<span><span class="co">#&gt; 11              10      0.9817</span></span>
-<span><span class="co">#&gt; 12              11      0.9807</span></span>
-<span><span class="co">#&gt; 13              12      0.9797</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>AdditionalMonths <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">cond_surv</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span>,</span>
+<span>           Probability      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">cond_surv</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    AdditionalMonths Probability</span></span>
+<span><span class="co">#&gt; 1                 0      1.0000</span></span>
+<span><span class="co">#&gt; 2                 1      0.9650</span></span>
+<span><span class="co">#&gt; 3                 2      0.9328</span></span>
+<span><span class="co">#&gt; 4                 3      0.9032</span></span>
+<span><span class="co">#&gt; 5                 4      0.8758</span></span>
+<span><span class="co">#&gt; 6                 5      0.8504</span></span>
+<span><span class="co">#&gt; 7                 6      0.8267</span></span>
+<span><span class="co">#&gt; 8                 7      0.8046</span></span>
+<span><span class="co">#&gt; 9                 8      0.7839</span></span>
+<span><span class="co">#&gt; 10                9      0.7645</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="example-time-invariant-covariates">Example: Time-Invariant Covariates<a class="anchor" aria-label="anchor" href="#example-time-invariant-covariates"></a>
 </h3>
-<p>We reuse <code>fit_static</code> from Example 2 for a 49-year-old
-patient with squamous cell cancer who has survived the first 30
-days:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">patient</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>age <span class="op">=</span> <span class="fl">49</span>, celltype <span class="op">=</span> <span class="st">"squamous"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Posterior mean of the patient's own per-period event probability</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>prior     <span class="op">=</span> <span class="fu"><a href="../reference/G2G_static_posterior_p.html">G2G_static_posterior_p</a></span><span class="op">(</span><span class="va">fit_static</span>, <span class="va">patient</span>, hist <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>,</span>
-<span>  posterior <span class="op">=</span> <span class="fu"><a href="../reference/G2G_static_posterior_p.html">G2G_static_posterior_p</a></span><span class="op">(</span><span class="va">fit_static</span>, <span class="va">patient</span>, hist <span class="op">=</span> <span class="fl">30</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;       prior   posterior </span></span>
-<span><span class="co">#&gt; 0.004372501 0.004349178</span></span></code></pre></div>
-<p>Probability of surviving each of the next 10 days, given survival
-through day 30:</p>
+<p>We reuse <code>fit_static</code> from Example 2 for a patient with
+<code>hormon = 0</code>, tumor <code>size = "20-50"</code>, and
+<code>nodes = 2</code> who has remained recurrence-free through the
+first 5 years:</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cond_static</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/G2G_static_cond_survival.html">G2G_static_cond_survival</a></span><span class="op">(</span><span class="va">fit_static</span>, <span class="va">patient</span>, hist <span class="op">=</span> <span class="fl">30</span>, future <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">patient</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>hormon <span class="op">=</span> <span class="fl">0</span>, size <span class="op">=</span> <span class="st">"20-50"</span>, nodes <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>AdditionalDays <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">cond_static</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span>,</span>
-<span>           Probability    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">cond_static</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    AdditionalDays Probability</span></span>
+<span><span class="co"># Posterior mean of the patient's own annual recurrence probability</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>prior     <span class="op">=</span> <span class="fu"><a href="../reference/G2G_static_posterior_p.html">G2G_static_posterior_p</a></span><span class="op">(</span><span class="va">fit_static</span>, <span class="va">patient</span>, hist <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>,</span>
+<span>  posterior <span class="op">=</span> <span class="fu"><a href="../reference/G2G_static_posterior_p.html">G2G_static_posterior_p</a></span><span class="op">(</span><span class="va">fit_static</span>, <span class="va">patient</span>, hist <span class="op">=</span> <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      prior  posterior </span></span>
+<span><span class="co">#&gt; 0.11711560 0.08075408</span></span></code></pre></div>
+<p>Probability of remaining recurrence-free over each of the next 5
+years, given survival through year 5:</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cond_static</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/G2G_static_cond_survival.html">G2G_static_cond_survival</a></span><span class="op">(</span><span class="va">fit_static</span>, <span class="va">patient</span>, hist <span class="op">=</span> <span class="fl">5</span>, future <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>AdditionalYears <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">cond_static</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span>,</span>
+<span>           Probability     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">cond_static</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   AdditionalYears Probability</span></span>
 <span><span class="co">#&gt; 1               0      1.0000</span></span>
-<span><span class="co">#&gt; 2               1      0.9957</span></span>
-<span><span class="co">#&gt; 3               2      0.9913</span></span>
-<span><span class="co">#&gt; 4               3      0.9870</span></span>
-<span><span class="co">#&gt; 5               4      0.9827</span></span>
-<span><span class="co">#&gt; 6               5      0.9785</span></span>
-<span><span class="co">#&gt; 7               6      0.9742</span></span>
-<span><span class="co">#&gt; 8               7      0.9700</span></span>
-<span><span class="co">#&gt; 9               8      0.9658</span></span>
-<span><span class="co">#&gt; 10              9      0.9616</span></span>
-<span><span class="co">#&gt; 11             10      0.9574</span></span>
+<span><span class="co">#&gt; 2               1      0.9192</span></span>
+<span><span class="co">#&gt; 3               2      0.8494</span></span>
+<span><span class="co">#&gt; 4               3      0.7883</span></span>
+<span><span class="co">#&gt; 5               4      0.7347</span></span>
+<span><span class="co">#&gt; 6               5      0.6872</span></span>
 <span></span>
-<span><span class="co"># One minus the first step is the posterior mean event probability for day 31</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="../reference/G2G_static_posterior_p.html">G2G_static_posterior_p</a></span><span class="op">(</span><span class="va">fit_static</span>, <span class="va">patient</span>, hist <span class="op">=</span> <span class="fl">30</span><span class="op">)</span>,</span>
+<span><span class="co"># One minus the first step is the posterior mean event probability for year 6</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="../reference/G2G_static_posterior_p.html">G2G_static_posterior_p</a></span><span class="op">(</span><span class="va">fit_static</span>, <span class="va">patient</span>, hist <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
 <span>          <span class="fl">1</span> <span class="op">-</span> <span class="va">cond_static</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <hr>
@@ -976,7 +1037,7 @@ duration data</em> (Research Note No. 037). <a href="https://brucehardie.com/no
 <div class="section level2">
 <h2 id="session-information">Session Information<a class="anchor" aria-label="anchor" href="#session-information"></a>
 </h2>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.6.2 (2026-10-29)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
@@ -999,7 +1060,7 @@ duration data</em> (Research Note No. 037). <a href="https://brucehardie.com/no
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] survival_3.8-12 G2Gcov_0.1.0   </span></span>
+<span><span class="co">#&gt; [1] G2Gcov_0.1.0</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] cli_3.6.6         knitr_1.52        rlang_1.3.0       xfun_0.62        </span></span>
@@ -1008,8 +1069,8 @@ duration data</em> (Research Note No. 037). <a href="https://brucehardie.com/no
 <span><span class="co">#&gt; [13] evaluate_1.0.5    jquerylib_0.1.4   fastmap_1.2.0     yaml_2.3.12      </span></span>
 <span><span class="co">#&gt; [17] lifecycle_1.0.5   compiler_4.6.2    fs_2.1.0          lattice_0.23-1   </span></span>
 <span><span class="co">#&gt; [21] systemfonts_1.3.4 digest_0.6.39     R6_2.6.1          splines_4.6.2    </span></span>
-<span><span class="co">#&gt; [25] bslib_0.12.0      Matrix_1.7-6      tools_4.6.2       pkgdown_2.2.1    </span></span>
-<span><span class="co">#&gt; [29] cachem_1.1.0      desc_1.4.3</span></span></code></pre></div>
+<span><span class="co">#&gt; [25] bslib_0.12.0      Matrix_1.7-6      tools_4.6.2       survival_3.8-12  </span></span>
+<span><span class="co">#&gt; [29] pkgdown_2.2.1     cachem_1.1.0      desc_1.4.3</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -8,7 +8,7 @@ Grassia(II)-Geometric (G2G) distribution for discrete-time duration data
 with both time-varying and time-invariant covariates and unobserved
 cross-sectional heterogeneity, following the methodology of Fader et
 al. (2019) and Fader and Hardie (2020). It also provides posterior
-updating given a customer’s survival history, with posterior mean event
+updating given a subject’s survival history, with posterior mean event
 probabilities and conditional survival forecasts.
 
 | Function | Purpose |
@@ -22,7 +22,7 @@ probabilities and conditional survival forecasts.
 | [`G2G_varying_retention()`](https://kaloklee.github.io/G2Gcov/reference/G2G_varying_retention.md) | Compute period-to-period retention function $`R(t)`$ along dynamic covariate paths |
 | [`G2G_static_survival()`](https://kaloklee.github.io/G2Gcov/reference/G2G_static_survival.md) | Compute discrete-time survival function $`S(t)`$ under static covariates |
 | [`G2G_static_retention()`](https://kaloklee.github.io/G2Gcov/reference/G2G_static_retention.md) | Compute period-to-period retention function $`R(t)`$ under static covariates |
-| [`G2G_varying_posterior_p0()`](https://kaloklee.github.io/G2Gcov/reference/G2G_varying_posterior_p0.md) | Posterior mean of the baseline per-period event probability $`p_0`$ given a customer’s survived covariate history |
+| [`G2G_varying_posterior_p0()`](https://kaloklee.github.io/G2Gcov/reference/G2G_varying_posterior_p0.md) | Posterior mean of the baseline per-period event probability $`p_0`$ given a subject’s survived covariate history |
 | [`G2G_varying_cond_survival()`](https://kaloklee.github.io/G2Gcov/reference/G2G_varying_cond_survival.md) | Conditional survival over planned future periods given a survived covariate history |
 | [`G2G_static_posterior_p()`](https://kaloklee.github.io/G2Gcov/reference/G2G_static_posterior_p.md) | Posterior mean of a subject’s per-period event probability given `hist` survived periods |
 | [`G2G_static_cond_survival()`](https://kaloklee.github.io/G2Gcov/reference/G2G_static_cond_survival.md) | Conditional survival over `future` periods given `hist` survived periods |
@@ -64,7 +64,7 @@ Data must be in **person-period (long) format**:
 
 - One row per subject per time period.
 - A subject identifier column linking rows to the same individual.
-- A duration-time index (`week` or `time`) measuring periods since the
+- A duration-time index (`month` or `time`) measuring periods since the
   subject started observation. Every subject must begin at period `1`
   and run sequentially (`1, 2, 3, ...`) with no gaps or duplicates; late
   entry (left truncation) is not supported.
@@ -75,9 +75,9 @@ Data must be in **person-period (long) format**:
 | Column | Type | Description |
 |:---|:---|:---|
 | `id` | Identifier | Unique subject identifier (numeric, character, or factor) |
-| `week` (or `time`) | Integer | Sequential discrete duration-time index starting at 1 ($`1, 2, 3, \dots`$) with no gaps |
+| `month` (or `time`) | Integer | Sequential discrete duration-time index starting at 1 ($`1, 2, 3, \dots`$) with no gaps |
 | `status` | Binary (0/1) | 1 if the event occurred in that specific period; 0 in the preceding periods; all 0s through the last observed period for censored subjects |
-| `coupon, anyp, ...` | Numeric / Factor | Dynamic or static covariates (continuous, binary, or multi-level) |
+| `transplant, age, ...` | Numeric / Factor | Dynamic or static covariates (continuous, binary, or multi-level) |
 
 Factor and character covariates are expanded into dummy variables
 through standard R formula mechanics (`model.matrix`, treatment
@@ -85,55 +85,70 @@ contrasts).
 
 ------------------------------------------------------------------------
 
-## Example 1: Time-Varying Covariates (`kb_data_sample`)
+## Example 1: Time-Varying Covariates (`survival::heart`)
 
-> **Note on Datasets:** To ensure this vignette builds rapidly within
-> CRAN limits, we evaluate the models using `kb_data_sample`, a
-> 20-subject subset of the package’s full data intended for quick trials
-> and interactive exploration. For full empirical analyses, simply use
-> the entire cohort of 1,499 subjects via `kb_data <- G2Gcov::kb_data`.
-> The syntax remains identical.
-
-Each row in the data represents one customer-week. The covariates are
-`coupon` (aggregate coupon stock) and `anyp`, the standard scanner-data
-measure of promotional activity (%ACV with any promotion). We print the
-first two subjects (11 rows) to illustrate the person-period structure
-required for time-varying modeling.
+To demonstrate an **individual- and time-varying** covariate, we use the
+Stanford Heart Transplant dataset
+([`survival::heart`](https://rdrr.io/pkg/survival/man/heart.html), 103
+patients). Because
+[`survival::heart`](https://rdrr.io/pkg/survival/man/heart.html) is
+stored in continuous `(start, stop]` daily intervals, we first convert
+it into discrete 30-day months so that it is in the **person-period
+format** required by
+[`G2G_varying_MLE()`](https://kaloklee.github.io/G2Gcov/reference/G2G_varying_MLE.md).
+In the resulting `heart_pp` data frame, `transplant` switches from `0`
+to `1` in each patient’s own transplant month, while `age` (already
+centered around age 48 in
+[`survival::heart`](https://rdrr.io/pkg/survival/man/heart.html)) and
+`surgery` (prior bypass surgery) remain fixed per patient.
 
 ``` r
 
 library(G2Gcov)
-library(survival)
 
-# Load the quick-start sample dataset
-kb_data_sample <- G2Gcov::kb_data_sample
+# Convert survival::heart from (start, stop] daily intervals to monthly person-period format
+h <- survival::heart
+heart_pp <- do.call(rbind, lapply(unique(h$id), function(pid) {
+  sub  <- h[h$id == pid, ]
+  n_mo <- max(1L, as.integer(ceiling(max(sub$stop) / 30)))
+  tr   <- if (any(sub$transplant == "1")) min(sub$start[sub$transplant == "1"]) else Inf
+  m    <- seq_len(n_mo)
+  data.frame(
+    id         = pid,
+    month      = m,
+    status     = as.integer(any(sub$event == 1) & m == n_mo),
+    transplant = as.integer(tr < m * 30),
+    age        = sub$age[1],
+    surgery    = sub$surgery[1]
+  )
+}))
 
-# Inspect the person-period data structure (first two subjects)
-round(head(kb_data_sample, 11), 2)
-#>    id week num_weeks censor coupon  anyp status
-#> 1  24    1         4      0   0.00 55.61      0
-#> 2  24    2         4      0   0.00 55.82      0
-#> 3  24    3         4      0   0.02 55.65      0
-#> 4  24    4         4      0   0.13 81.17      1
-#> 5  49    1         7      0   0.00 55.61      0
-#> 6  49    2         7      0   0.00 55.82      0
-#> 7  49    3         7      0   0.02 55.65      0
-#> 8  49    4         7      0   0.13 81.17      0
-#> 9  49    5         7      0   0.08 74.45      0
-#> 10 49    6         7      0   0.04 73.82      0
-#> 11 49    7         7      0   0.02 46.83      1
+# Inspect the person-period structure (notice Patient 4 switching transplant from 0 to 1)
+round(head(heart_pp, 10), 2)
+#>    id month status transplant    age surgery
+#> 1   1     1      0          0 -17.16       0
+#> 2   1     2      1          0 -17.16       0
+#> 3   2     1      1          0   3.84       0
+#> 4   3     1      1          1   6.30       0
+#> 5   4     1      0          0  -7.74       0
+#> 6   4     2      1          1  -7.74       0
+#> 7   5     1      1          0 -27.21       0
+#> 8   6     1      1          0   6.60       0
+#> 9   7     1      0          0   2.87       0
+#> 10  7     2      0          1   2.87       0
 ```
 
-We estimate the model by directly supplying the formula and the subject
-identifier. Please note that both estimation functions require at least
-one covariate on the right-hand side of the formula.
+With the data in person-period format, we estimate the model by
+supplying the formula and the subject identifier. Please note that both
+estimation functions require at least one covariate on the right-hand
+side of the formula.
 
 ``` r
 
-# Estimate the discrete-time model with dynamic marketing covariates
+# Estimate the discrete-time model with an individual time-varying covariate
 fit_varying <- G2G_varying_MLE(
-  Surv(week, status) ~ coupon + anyp,
-  data    = kb_data_sample,
+  Surv(month, status) ~ transplant + age + surgery,
+  data    = heart_pp,
   subject = "id"
 )
 
@@ -142,24 +157,18 @@ print(fit_varying)
 #> G2G Model Fit
 #> ---------------------------------------------------- 
 #> Convergence:       Converged (code 0)
-#> Log-likelihood:    -11.1869
-#> AIC:               30.3739
-#> Parameters:        4
+#> Log-likelihood:    -234.2438
+#> AIC:               478.4877
+#> Parameters:        5
 #> 
 #> Coefficients:
-#>              Estimate Std.Error Lower.95   Upper.95
-#> r (shape)      0.0611    0.1047   0.0021     1.7580
-#> alpha (rate)   6.3229   31.1821   0.0004 99709.9104
-#> coupon        24.9515   22.4348 -19.0199    68.9230
-#> anyp          -0.0159    0.0554  -0.1246     0.0927
-#> 
-#> Note: Wide confidence intervals for r and alpha reflect a flat likelihood ridge (common with small samples, few observed events, or very low unobserved heterogeneity). Interpret r and alpha jointly (e.g., via plot_p0() or plot_lambda0()).
+#>              Estimate Std.Error Lower.95 Upper.95
+#> r (shape)      0.6771    0.1839   0.3976   1.1530
+#> alpha (rate)   1.2259    0.5593   0.5013   2.9979
+#> transplant    -0.6998    0.3635  -1.4123   0.0127
+#> age            0.0416    0.0202   0.0020   0.0812
+#> surgery       -1.6220    0.5783  -2.7555  -0.4885
 ```
-
-Because `kb_data_sample` contains only 20 subjects (and just 2 observed
-events), the point estimates above — such as `coupon = 24.95`, whose
-confidence interval spans zero — are purely illustrative and not
-substantively meaningful.
 
 ### Interpreting the Coefficients
 
@@ -173,15 +182,17 @@ durations); a negative $`\beta_k`$ lowers it (longer durations).
 
 The baseline per-period event probability, $`p_0 = 1 - e^{-\lambda}`$
 with $`\lambda \sim \text{Gamma}(r, \alpha)`$, describes subjects at
-zero for numeric covariates and at the reference level of each factor.
+zero for numeric covariates and at the reference level of each factor
+(here, a 48-year-old patient without prior bypass surgery and prior to
+transplant).
 
 Hazard ratios are expressed per unit of each covariate, so raw
 coefficients are not comparable across covariates measured on different
-scales, such as `coupon` and `anyp`. To make an effect concrete, compute
-the hazard ratio for a meaningful change $`\Delta`$,
-$`e^{\beta_k \Delta}`$. An effect is distinguishable from zero when the
-confidence interval for $`\beta_k`$ excludes $`0`$ (equivalently, when
-the interval for the hazard ratio excludes $`1`$).
+scales, such as binary `transplant` and continuous `age`. To make an
+effect concrete, compute the hazard ratio for a meaningful change
+$`\Delta`$, $`e^{\beta_k \Delta}`$. An effect is distinguishable from
+zero when the confidence interval for $`\beta_k`$ excludes $`0`$
+(equivalently, when the interval for the hazard ratio excludes $`1`$).
 
 ### Estimation Details
 
@@ -215,7 +226,7 @@ applies several techniques to ensure robust numerical optimization:
 ### Visualizations and Projections
 
 We can visualize the implied population heterogeneity either on the
-baseline weekly event probability scale ($`p_0`$) or directly on the
+baseline monthly event probability scale ($`p_0`$) or directly on the
 underlying Gamma baseline rate scale ($`\lambda_0`$):
 
 ``` r
@@ -232,36 +243,35 @@ plot_lambda0(fit_varying)
 
 ![](introduction_to_g2gcov_vignette_files/figure-html/plot-lambda0-1.png)
 
-> **A note on $`r`$ and $`\alpha`$:** The standard errors of $`r`$ and
-> $`\alpha`$ can be several times larger than the estimates themselves
-> (as flagged by the note from
-> [`print()`](https://rdrr.io/r/base/print.html)), particularly in small
-> samples or when unobserved heterogeneity is low. This reflects a flat
-> likelihood ridge where $`r`$ and $`\alpha`$ trade off — many
+> **A note on $`r`$ and $`\alpha`$:** In both examples in this vignette,
+> $`r`$ and $`\alpha`$ are well-identified with tight confidence
+> intervals. In small samples or datasets with very little unobserved
+> heterogeneity, the standard errors of $`r`$ and $`\alpha`$ can be
+> several times larger than the estimates themselves (flagged by a note
+> from [`print()`](https://rdrr.io/r/base/print.html)). That reflects a
+> flat likelihood ridge where $`r`$ and $`\alpha`$ trade off — many
 > $`(r, \alpha)`$ combinations imply very similar mixing distributions.
-> Interpret them jointly through the implied distributions shown by
+> In such cases, interpret them jointly through
 > [`plot_p0()`](https://kaloklee.github.io/G2Gcov/reference/plot_p0.md)
 > and
 > [`plot_lambda0()`](https://kaloklee.github.io/G2Gcov/reference/plot_lambda0.md),
-> rather than one at a time. (In Example 2 below, large $`r`$ and
-> $`\alpha`$ similarly reflect very little unobserved heterogeneity,
-> meaning the model is close to a homogeneous geometric model.)
+> rather than one at a time.
 
 Next, we extract the survival curve explicitly using
 [`G2G_varying_survival()`](https://kaloklee.github.io/G2Gcov/reference/G2G_varying_survival.md)
-by passing a specific customer’s covariate path, and plot the predicted
+by passing a specific subject’s covariate path, and plot the predicted
 step-function. The returned vector has length $`T + 1`$ (where $`T`$ is
 the number of rows in the covariate path), starting at $`t = 0`$ with
 $`S(0) = 1`$, followed by $`S(1), \dots, S(T)`$:
 
 ``` r
 
-# Predict individual survival curve S(t) along a specific customer trajectory
-# (Subject 165 is a censored subject observed for all 24 weeks)
-customer_path <- kb_data_sample[kb_data_sample$id == 165, c("coupon", "anyp")]
+# Predict individual survival curve S(t) along a specific trajectory
+# (Patient 78 is a censored patient observed for 18 months who received a transplant)
+patient_path <- heart_pp[heart_pp$id == 78, c("transplant", "age", "surgery")]
 
 # Compute the survival curve predictions explicitly (t = 0, 1, ..., T)
-surv_est <- G2G_varying_survival(solution = fit_varying, X_mat = customer_path)
+surv_est <- G2G_varying_survival(solution = fit_varying, X_mat = patient_path)
 
 # Plot the predicted survival curve using base R graphics
 plot(
@@ -270,9 +280,9 @@ plot(
   type = "s",  # Step function for discrete time
   col  = "blue",
   lwd  = 2,
-  xlab = "Week",
+  xlab = "Month",
   ylab = "Survival Probability",
-  main = "G2G Predicted Survival Curve (Subject 165)",
+  main = "G2G Predicted Survival Curve (Patient 78)",
   ylim = c(0, 1)
 )
 ```
@@ -281,7 +291,7 @@ plot(
 
 We can also project the conditional period-to-period retention function,
 defined as $`R(t) = S(t)/S(t-1)`$ for $`t = 1, \dots, T`$, along that
-same dynamic customer path using
+same dynamic path using
 [`G2G_varying_retention()`](https://kaloklee.github.io/G2Gcov/reference/G2G_varying_retention.md).
 Like
 [`G2G_varying_survival()`](https://kaloklee.github.io/G2Gcov/reference/G2G_varying_survival.md),
@@ -291,77 +301,77 @@ so the two vectors align:
 ``` r
 
 # Compute period-to-period retention R(t) = S(t)/S(t-1) (t = 0, 1, ..., T)
-ret_est <- G2G_varying_retention(solution = fit_varying, X_mat = customer_path)
+ret_est <- G2G_varying_retention(solution = fit_varying, X_mat = patient_path)
 
 # Display the first few periods
-head(data.frame(Week = seq_along(ret_est) - 1, Retention = round(ret_est, 4)))
-#>   Week Retention
-#> 1    0    1.0000
-#> 2    1    0.9961
-#> 3    2    0.9964
-#> 4    3    0.9947
-#> 5    4    0.9640
-#> 6    5    0.9913
+head(data.frame(Month = seq_along(ret_est) - 1, Retention = round(ret_est, 4)))
+#>   Month Retention
+#> 1     0    1.0000
+#> 2     1    0.6618
+#> 3     2    0.7752
+#> 4     3    0.8314
+#> 5     4    0.8651
+#> 6     5    0.8875
 ```
 
 ------------------------------------------------------------------------
 
-## Example 2: Time-Invariant Covariates (`survival::veteran`)
+## Example 2: Time-Invariant Covariates (`survival::rotterdam`)
 
 If covariates are fixed for each subject, the cumulative hazard
 simplifies.
 [`G2G_static_MLE()`](https://kaloklee.github.io/G2Gcov/reference/G2G_static_MLE.md)
 handles data in traditional cross-sectional format (one row per subject)
-and automatically manages factor variables like `celltype`. We
-demonstrate this using the
-[`survival::veteran`](https://rdrr.io/pkg/survival/man/veteran.html)
-dataset.
+and automatically manages factor variables like tumor `size` (`<=20`,
+`20-50`, `>50`). We demonstrate this using the Rotterdam breast cancer
+dataset
+([`survival::rotterdam`](https://rdrr.io/pkg/survival/man/rotterdam.html),
+2,982 patients), binning recurrence time (`rtime`, in days) into
+discrete years:
 
 ``` r
 
-vet <- survival::veteran
+rt <- survival::rotterdam
+rt$yr <- pmax(1L, as.integer(ceiling(rt$rtime / 365)))
 ```
 
 ``` r
 
 # Using 99% confidence limits in this example
 fit_static <- G2G_static_MLE(
-  Surv(time, status) ~ age + celltype,
-  data  = vet,
+  Surv(yr, recur) ~ hormon + size + nodes,
+  data  = rt,
   level = 0.99
 )
 
-# View parameter estimates and model convergence for the static baseline
+# View parameter estimates and model convergence for the static model
 print(fit_static)
 #> G2G Model Fit
 #> ---------------------------------------------------- 
 #> Convergence:       Converged (code 0)
-#> Log-likelihood:    -733.1773
-#> AIC:               1478.3546
+#> Log-likelihood:    -4973.352
+#> AIC:               9958.7039
 #> Parameters:        6
 #> 
 #> Coefficients:
-#>                    Estimate  Std.Error Lower.99     Upper.99
-#> r (shape)           24.4605    65.4851   0.0248 2.417343e+04
-#> alpha (rate)      8031.0071 23544.1149   4.2191 1.528679e+07
-#> age                  0.0074     0.0097  -0.0175 3.230000e-02
-#> celltypesmallcell    1.0711     0.2450   0.4401 1.702200e+00
-#> celltypeadeno        1.2015     0.2819   0.4753 1.927800e+00
-#> celltypelarge        0.2415     0.2840  -0.4900 9.730000e-01
-#> 
-#> Note: Wide confidence intervals for r and alpha reflect a flat likelihood ridge (common with small samples, few observed events, or very low unobserved heterogeneity). Interpret r and alpha jointly (e.g., via plot_p0() or plot_lambda0()).
+#>              Estimate Std.Error Lower.99 Upper.99
+#> r (shape)      1.3000    0.1511   0.9636   1.7539
+#> alpha (rate)  20.8318    2.9707  14.4278  30.0783
+#> hormon        -0.2253    0.1054  -0.4969   0.0463
+#> size20-50      0.4962    0.0718   0.3114   0.6810
+#> size>50        0.7532    0.1167   0.4527   1.0537
+#> nodes          0.1216    0.0084   0.1000   0.1432
 ```
 
-We plot the baseline event probability and baseline rate distributions
-at reference covariate values (squamous cell type and `age = 0`). The
-first level of a factor is its reference category (here `squamous`). For
-`character` vectors, the first level is the first value in sorted order;
-use [`relevel()`](https://rdrr.io/r/stats/relevel.html) or
-`factor(x, levels = ...)` to choose a different reference. Note that
-`age = 0` is an extrapolation outside the observed age range of
-`veteran`; centering `age` (for example, using `I(age - 60)` in
-[`G2G_static_MLE()`](https://kaloklee.github.io/G2Gcov/reference/G2G_static_MLE.md))
-can provide a more substantively meaningful baseline:
+We plot the baseline annual recurrence probability and baseline rate
+distributions at reference covariate values (`hormon = 0`, tumor
+`size = "<=20"`, and `nodes = 0`). The first level of a factor is its
+reference category (here `<=20`). For `character` vectors, the first
+level is the first value in sorted order; use
+[`relevel()`](https://rdrr.io/r/stats/relevel.html) or
+`factor(x, levels = ...)` to choose a different reference. Notice that
+unlike Example 1 (where $`r < 1`$ gave an L-shaped density unbounded at
+0), here $`r > 1`$ produces a smooth, unimodal mixing distribution:
 
 ``` r
 
@@ -388,11 +398,12 @@ $`t = 0, 1, \dots, T`$:
 
 ``` r
 
-# Predict survival up to t = 150 days for a 49-year-old with squamous cell cancer
+# Predict recurrence-free survival up to t = 15 years for a patient with
+# hormon = 0, tumor size 20-50 mm, and 2 positive lymph nodes
 surv_static <- G2G_static_survival(
   fit_static,
-  data.frame(age = 49, celltype = "squamous"),
-  150
+  data.frame(hormon = 0, size = "20-50", nodes = 2),
+  15
 )
 
 plot(
@@ -401,8 +412,8 @@ plot(
   type = "s",
   col  = "red",
   lwd  = 2,
-  xlab = "Days",
-  ylab = "Survival Probability",
+  xlab = "Years",
+  ylab = "Recurrence-Free Survival Probability",
   main = "G2G Predicted Survival Curve (Static Profile)",
   ylim = c(0, 1)
 )
@@ -412,34 +423,81 @@ plot(
 
 ``` r
 
-# Predict period-to-period retention across the first 10 days (t = 0 to 10)
+# Predict annual retention across the first 10 years (t = 0 to 10)
 ret_static <- G2G_static_retention(
   fit_static,
-  data.frame(age = 49, celltype = "squamous"),
+  data.frame(hormon = 0, size = "20-50", nodes = 2),
   10
 )
 
-data.frame(Day = seq_along(ret_static) - 1, Retention = round(ret_static, 4))
-#>    Day Retention
-#> 1    0    1.0000
-#> 2    1    0.9956
-#> 3    2    0.9956
-#> 4    3    0.9956
-#> 5    4    0.9956
-#> 6    5    0.9956
-#> 7    6    0.9956
-#> 8    7    0.9956
-#> 9    8    0.9956
-#> 10   9    0.9956
-#> 11  10    0.9956
+data.frame(Year = seq_along(ret_static) - 1, Retention = round(ret_static, 4))
+#>    Year Retention
+#> 1     0    1.0000
+#> 2     1    0.8829
+#> 3     2    0.8926
+#> 4     3    0.9008
+#> 5     4    0.9078
+#> 6     5    0.9139
+#> 7     6    0.9192
+#> 8     7    0.9240
+#> 9     8    0.9282
+#> 10    9    0.9319
+#> 11   10    0.9353
 ```
+
+### Assessing Cohort Fit: Population-Averaged G2G vs. Kaplan–Meier
+
+Because static covariates remain fixed over time (future covariates are
+identical to historical covariates), we can evaluate
+[`G2G_static_survival()`](https://kaloklee.github.io/G2Gcov/reference/G2G_static_survival.md)
+for every subject in the cohort over a common horizon, average the
+individual curves, and compare the resulting population-averaged G2G
+curve directly against the empirical Kaplan–Meier estimate:
+
+``` r
+
+# Compute G2G survival curve for every patient up to t = 15 years and average
+T_max  <- 15L
+cov_df <- rt[, c("hormon", "size", "nodes")]
+S_mat  <- vapply(seq_len(nrow(rt)), function(i) {
+  G2G_static_survival(fit_static, cov_df[i, , drop = FALSE], T_max)
+}, numeric(T_max + 1L))
+S_g2g_avg <- rowMeans(S_mat)
+
+# Empirical Kaplan-Meier curve on the same discrete yearly grid
+km <- survival::survfit(Surv(yr, recur) ~ 1, data = rt)
+
+plot(
+  km, xlim = c(0, T_max), ylim = c(0, 1),
+  col = "black", lwd = 2, conf.int = TRUE,
+  xlab = "Years", ylab = "Recurrence-Free Survival Probability",
+  main = "Rotterdam Cohort: Kaplan-Meier vs. Population-Averaged G2G"
+)
+lines(0:T_max, S_g2g_avg, type = "s", col = "red3", lwd = 2, lty = 2)
+legend(
+  "topright",
+  legend = c("Kaplan-Meier (95% CI)", "G2G population average"),
+  col = c("black", "red3"), lwd = 2, lty = c(1, 2), bty = "n"
+)
+```
+
+![](introduction_to_g2gcov_vignette_files/figure-html/km-vs-g2g-static-1.png)
+
+> **Note on time-varying models:** This direct cohort-averaging check is
+> generally not possible with
+> [`G2G_varying_survival()`](https://kaloklee.github.io/G2Gcov/reference/G2G_varying_survival.md),
+> because a subject’s time-varying covariate data are no longer
+> available after their event occurs (or after censoring). In the static
+> case, future covariates are the same as historical covariates, so
+> every subject’s full survival curve can be projected over the entire
+> horizon and averaged.
 
 ------------------------------------------------------------------------
 
 ## Posterior Quantities Given Survival History
 
-A customer who has gone several periods without the event has told us
-something about their own baseline rate $`\lambda`$: customers with a
+A subject who has gone several periods without the event has told us
+something about their own baseline rate $`\lambda`$: subjects with a
 high $`\lambda`$ are less likely to still be around. `G2Gcov` turns this
 into two kinds of answers, for both the time-varying and the
 time-invariant model:
@@ -449,7 +507,7 @@ time-invariant model:
 - the **conditional survival probabilities** for the periods ahead,
   given survival through the history.
 
-Throughout, the customer has survived (no event) through period $`t`$
+Throughout, the subject has survived (no event) through period $`t`$
 with covariates $`z(1), \dots, z(t)`$, and
 $`C(t) = \sum_{j=1}^{t} e^{z(j)'\beta}`$ as before. The fitted $`r`$,
 $`\alpha`$ and $`\beta`$ are treated as known, and the covariates are
@@ -591,33 +649,43 @@ first step of
 
 > **Note:** The functions condition on the fitted $`r`$, $`\alpha`$ and
 > $`\beta`$ and ignore the uncertainty in those estimates. The values
-> should be read as updates of the fitted model for one customer, not as
+> should be read as updates of the fitted model for one subject, not as
 > intervals.
 
 ### Example: Time-Varying Covariates
 
-We reuse `fit_varying` and `customer_path` (Subject 165, observed
-event-free for 24 weeks) from Example 1. Treating the first half of the
-customer’s observed path (weeks 1–12) as the survived history and the
-second half (weeks 13–24) as the planned covariates for the periods
-ahead:
+> **Marketing vs. clinical context:** Forecasting conditional survival
+> over a *planned* future covariate path — and leveraging the posterior
+> baseline $`p_0`$ — is especially natural in **marketing and
+> subscription settings** (for example, evaluating how a planned
+> schedule of future promotions, discounts, or outreach campaigns will
+> affect retention for a customer who has already survived $`t`$
+> periods). In those settings, future covariates are genuinely exogenous
+> and under the decision-maker’s control, unlike clinical events such as
+> transplants. We reuse `fit_varying` and `patient_path` (Patient 78,
+> observed event-free for 18 months) from Example 1 here simply to
+> illustrate the mechanics.
+
+Treating the first half of the observed path (months 1–9) as the
+survived history and the second half (months 10–18) as the planned
+covariates for the periods ahead:
 
 ``` r
 
 # First half of the observed path = survived history; second half = planned path
-n_hist      <- max(1L, floor(nrow(customer_path) / 2))
-hist_path   <- customer_path[seq_len(n_hist), , drop = FALSE]
-future_path <- customer_path[-seq_len(n_hist), , drop = FALSE]
+n_hist      <- max(1L, floor(nrow(patient_path) / 2))
+hist_path   <- patient_path[seq_len(n_hist), , drop = FALSE]
+future_path <- patient_path[-seq_len(n_hist), , drop = FALSE]
 
 # Posterior mean of the baseline p0 after the history, versus the prior mean
 c(prior     = G2G_varying_posterior_p0(fit_varying),
   posterior = G2G_varying_posterior_p0(fit_varying, hist_path))
-#>       prior   posterior 
-#> 0.008924056 0.002335981
+#>      prior  posterior 
+#> 0.33227042 0.06579711
 ```
 
 The posterior mean of $`p_0`$ is below the prior mean because the
-customer has survived. The conditional survival function then gives the
+subject has survived. The conditional survival function then gives the
 probability of surviving each of the next periods under the planned
 covariates, given survival through the history:
 
@@ -625,64 +693,57 @@ covariates, given survival through the history:
 
 cond_surv <- G2G_varying_cond_survival(fit_varying, hist_path, future_path)
 
-data.frame(AdditionalWeeks = seq_along(cond_surv) - 1,
-           Probability     = round(cond_surv, 4))
-#>    AdditionalWeeks Probability
-#> 1                0      1.0000
-#> 2                1      0.9953
-#> 3                2      0.9926
-#> 4                3      0.9914
-#> 5                4      0.9903
-#> 6                5      0.9892
-#> 7                6      0.9883
-#> 8                7      0.9869
-#> 9                8      0.9853
-#> 10               9      0.9835
-#> 11              10      0.9817
-#> 12              11      0.9807
-#> 13              12      0.9797
+data.frame(AdditionalMonths = seq_along(cond_surv) - 1,
+           Probability      = round(cond_surv, 4))
+#>    AdditionalMonths Probability
+#> 1                 0      1.0000
+#> 2                 1      0.9650
+#> 3                 2      0.9328
+#> 4                 3      0.9032
+#> 5                 4      0.8758
+#> 6                 5      0.8504
+#> 7                 6      0.8267
+#> 8                 7      0.8046
+#> 9                 8      0.7839
+#> 10                9      0.7645
 ```
 
 ### Example: Time-Invariant Covariates
 
-We reuse `fit_static` from Example 2 for a 49-year-old patient with
-squamous cell cancer who has survived the first 30 days:
+We reuse `fit_static` from Example 2 for a patient with `hormon = 0`,
+tumor `size = "20-50"`, and `nodes = 2` who has remained recurrence-free
+through the first 5 years:
 
 ``` r
 
-patient <- data.frame(age = 49, celltype = "squamous")
+patient <- data.frame(hormon = 0, size = "20-50", nodes = 2)
 
-# Posterior mean of the patient's own per-period event probability
+# Posterior mean of the patient's own annual recurrence probability
 c(prior     = G2G_static_posterior_p(fit_static, patient, hist = 0),
-  posterior = G2G_static_posterior_p(fit_static, patient, hist = 30))
-#>       prior   posterior 
-#> 0.004372501 0.004349178
+  posterior = G2G_static_posterior_p(fit_static, patient, hist = 5))
+#>      prior  posterior 
+#> 0.11711560 0.08075408
 ```
 
-Probability of surviving each of the next 10 days, given survival
-through day 30:
+Probability of remaining recurrence-free over each of the next 5 years,
+given survival through year 5:
 
 ``` r
 
-cond_static <- G2G_static_cond_survival(fit_static, patient, hist = 30, future = 10)
+cond_static <- G2G_static_cond_survival(fit_static, patient, hist = 5, future = 5)
 
-data.frame(AdditionalDays = seq_along(cond_static) - 1,
-           Probability    = round(cond_static, 4))
-#>    AdditionalDays Probability
+data.frame(AdditionalYears = seq_along(cond_static) - 1,
+           Probability     = round(cond_static, 4))
+#>   AdditionalYears Probability
 #> 1               0      1.0000
-#> 2               1      0.9957
-#> 3               2      0.9913
-#> 4               3      0.9870
-#> 5               4      0.9827
-#> 6               5      0.9785
-#> 7               6      0.9742
-#> 8               7      0.9700
-#> 9               8      0.9658
-#> 10              9      0.9616
-#> 11             10      0.9574
+#> 2               1      0.9192
+#> 3               2      0.8494
+#> 4               3      0.7883
+#> 5               4      0.7347
+#> 6               5      0.6872
 
-# One minus the first step is the posterior mean event probability for day 31
-all.equal(G2G_static_posterior_p(fit_static, patient, hist = 30),
+# One minus the first step is the posterior mean event probability for year 6
+all.equal(G2G_static_posterior_p(fit_static, patient, hist = 5),
           1 - cond_static[2])
 #> [1] TRUE
 ```
@@ -727,7 +788,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] survival_3.8-12 G2Gcov_0.1.0   
+#> [1] G2Gcov_0.1.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] cli_3.6.6         knitr_1.52        rlang_1.3.0       xfun_0.62        
@@ -736,6 +797,6 @@ sessionInfo()
 #> [13] evaluate_1.0.5    jquerylib_0.1.4   fastmap_1.2.0     yaml_2.3.12      
 #> [17] lifecycle_1.0.5   compiler_4.6.2    fs_2.1.0          lattice_0.23-1   
 #> [21] systemfonts_1.3.4 digest_0.6.39     R6_2.6.1          splines_4.6.2    
-#> [25] bslib_0.12.0      Matrix_1.7-6      tools_4.6.2       pkgdown_2.2.1    
-#> [29] cachem_1.1.0      desc_1.4.3
+#> [25] bslib_0.12.0      Matrix_1.7-6      tools_4.6.2       survival_3.8-12  
+#> [29] pkgdown_2.2.1     cachem_1.1.0      desc_1.4.3
 ```
