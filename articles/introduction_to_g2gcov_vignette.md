@@ -548,7 +548,7 @@ km <- survival::survfit(Surv(yr, recur) ~ 1, data = rt)
 
 plot(
   km, xlim = c(0, T_max), ylim = c(0, 1),
-  col = "black", lwd = 2, conf.int = TRUE,
+  col = "black", lwd = 2, conf.int = FALSE,
   xlab = "Years", ylab = "Probability of Remaining Recurrence-Free",
   main = "Rotterdam Cohort: Kaplan-Meier vs. G2G",
   cex.main = 1.05
@@ -556,7 +556,7 @@ plot(
 lines(0:T_max, S_g2g_avg, type = "s", col = "red3", lwd = 2, lty = 2)
 legend(
   "topright",
-  legend = c("Kaplan-Meier (95% CI)", "G2G population average"),
+  legend = c("Kaplan-Meier", "G2G population average"),
   col = c("black", "red3"), lwd = 2, lty = c(1, 2), bty = "n"
 )
 ```
@@ -802,7 +802,7 @@ patient <- data.frame(hormon = 0, size = "20-50", nodes = 2)
 c(prior     = G2G_static_posterior_p(fit_static, patient, hist = 0),
   posterior = G2G_static_posterior_p(fit_static, patient, hist = 5))
 #>      prior  posterior 
-#> 0.11711560 0.08075409
+#> 0.11711560 0.08075408
 ```
 
 Probability of remaining recurrence-free over each of the next 5 years,
