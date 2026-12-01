@@ -88,7 +88,7 @@ G2G_varying_effects <- function(solution, X_mat, arg = "X_mat") {
 #'     m    <- seq_len(n_mo)
 #'     data.frame(id = pid, month = m,
 #'                status = as.integer(any(sub$event == 1) & m == n_mo),
-#'                transplant = as.integer(tr < m * 30),
+#'                transplant = if (is.finite(tr)) pmin(1, pmax(0, (m * 30 - tr) / 30)) else 0,
 #'                age = sub$age[1], surgery = sub$surgery[1])
 #'   }))
 #'   fit <- G2G_varying_MLE(
@@ -154,7 +154,7 @@ G2G_varying_posterior_p0 <- function(solution, X_hist = NULL) {
 #'     m    <- seq_len(n_mo)
 #'     data.frame(id = pid, month = m,
 #'                status = as.integer(any(sub$event == 1) & m == n_mo),
-#'                transplant = as.integer(tr < m * 30),
+#'                transplant = if (is.finite(tr)) pmin(1, pmax(0, (m * 30 - tr) / 30)) else 0,
 #'                age = sub$age[1], surgery = sub$surgery[1])
 #'   }))
 #'   fit <- G2G_varying_MLE(

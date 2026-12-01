@@ -89,7 +89,7 @@ Factor and character covariates are expanded into dummy variables through standa
 
 ## Example 1: Time-Varying Covariates (`survival::heart`)
 
-To demonstrate an **individual- and time-varying** covariate, we use the Stanford Heart Transplant dataset (`survival::heart`, 103 patients). Because `survival::heart` is stored in continuous `(start, stop]` daily intervals, we first convert it into discrete 30-day months so that it is in the **person-period format** required by `G2G_varying_MLE()`. In the resulting `heart_pp` data frame, `transplant` switches from `0` to `1` in each patient's own transplant month, while `age` (already centered around age 48 in `survival::heart`) and `surgery` (prior bypass surgery) remain fixed per patient.
+To demonstrate an **individual- and time-varying** covariate, we use the Stanford Heart Transplant dataset (`survival::heart`, 103 patients). Because `survival::heart` is stored in continuous `(start, stop]` daily intervals, we first convert it into discrete 30-day months so that it is in the **person-period format** required by `G2G_varying_MLE()`. Rather than coding `transplant` as `1` for the entire transplant month (which would credit pre-transplant waiting days to the transplant and introduce immortal-time bias), we code `transplant` as the fraction of each month spent post-transplant (`0` before the transplant month, fractional in the transplant month, and `1` thereafter). Meanwhile, `age` (already centered around age 48 in `survival::heart`) and `surgery` (prior bypass surgery) remain fixed per patient.
 
 ```{r load-varying}
 library(G2Gcov)
@@ -105,13 +105,13 @@ heart_pp <- do.call(rbind, lapply(unique(h$id), function(pid) {
     id         = pid,
     month      = m,
     status     = as.integer(any(sub$event == 1) & m == n_mo),
-    transplant = as.integer(tr < m * 30),
+    transplant = if (is.finite(tr)) pmin(1, pmax(0, (m * 30 - tr) / 30)) else 0,
     age        = sub$age[1],
     surgery    = sub$surgery[1]
   )
 }))
 
-# Inspect the person-period structure (notice Patient 4 switching transplant from 0 to 1)
+# Inspect the person-period structure (notice Patient 4's fractional post-transplant share in month 2)
 round(head(heart_pp, 10), 2)
 ```
 
@@ -135,7 +135,31 @@ Each coefficient $\beta_k$ acts on the complementary log-log scale, so $e^{\beta
 
 The baseline per-period event probability, $p_0 = 1 - e^{-\lambda}$ with $\lambda \sim \text{Gamma}(r, \alpha)$, describes subjects at zero for numeric covariates and at the reference level of each factor (here, a 48-year-old patient without prior bypass surgery and prior to transplant).
 
-Hazard ratios are expressed per unit of each covariate, so raw coefficients are not comparable across covariates measured on different scales, such as binary `transplant` and continuous `age`. To make an effect concrete, compute the hazard ratio for a meaningful change $\Delta$, $e^{\beta_k \Delta}$. An effect is distinguishable from zero when the confidence interval for $\beta_k$ excludes $0$ (equivalently, when the interval for the hazard ratio excludes $1$).
+Hazard ratios are expressed per unit of each covariate, so raw coefficients are not comparable across covariates measured on different scales, such as `transplant` (on $[0, 1]$) and `age` (in years). To make an effect concrete, compute the hazard ratio for a meaningful change $\Delta$, $e^{\beta_k \Delta}$. An effect is distinguishable from zero when the confidence interval for $\beta_k$ excludes $0$ (equivalently, when the interval for the hazard ratio excludes $1$).
+
+### Comparing with Cox Proportional Hazards (`coxph`)
+
+It is informative to compare the G2G estimates above with a standard continuous-time Cox proportional hazards model fitted to the original daily `survival::heart` data:
+
+```{r compare-cox}
+fit_cox <- survival::coxph(
+  Surv(start, stop, event) ~ transplant + age + surgery,
+  data = survival::heart
+)
+
+data.frame(
+  G2G_Est = round(unname(fit_varying$par[3:5]), 3),
+  G2G_SE  = round(unname(fit_varying$par_stderr[3:5]), 3),
+  Cox_Est = round(unname(coef(fit_cox)), 3),
+  Cox_SE  = round(sqrt(diag(vcov(fit_cox))), 3),
+  row.names = c("transplant", "age", "surgery")
+)
+```
+
+Two points stand out from the comparison:
+
+* **Agreement on `transplant`:** Both models find no statistically distinguishable effect of `transplant` (the 95% confidence interval spans zero in both), matching the classic Stanford Heart Transplant result once immortal-time bias is avoided.
+* **Larger magnitude for `surgery` (and `age`) in G2G:** This reflects the **frailty (survivor-selection) effect**. In a population with strong unobserved heterogeneity ($r \approx 0.61$), the frailest patients in the higher-risk group (`surgery = 0`) experience the event early, leaving mostly resilient survivors in the risk set later on, whereas the protective effect of `surgery = 1` keeps frailer patients alive longer. Because standard Cox PH ignores unobserved frailty $\lambda$, comparing surviving risk sets over time attenuates population-averaged log-hazard ratios toward zero (`-0.773`). Because G2G explicitly models $\lambda \sim \text{Gamma}(r, \alpha)$, it accounts for survivor selection and recovers the larger subject-specific effect (`-1.708`).
 
 ### Estimation Details
 
@@ -158,7 +182,7 @@ plot_p0(fit_varying)
 plot_lambda0(fit_varying)
 ```
 
-> **A note on $r$ and $\alpha$:** In both examples in this vignette, $r$ and $\alpha$ are well-identified with tight confidence intervals. In small samples or datasets with very little unobserved heterogeneity, the standard errors of $r$ and $\alpha$ can be several times larger than the estimates themselves (flagged by a note from `print()`). That reflects a flat likelihood ridge where $r$ and $\alpha$ trade off — many $(r, \alpha)$ combinations imply very similar mixing distributions. In such cases, interpret them jointly through `plot_p0()` and `plot_lambda0()`, rather than one at a time.
+> **A note on $r$ and $\alpha$:** In both examples in this vignette, $r$ and $\alpha$ are reasonably well identified. In small samples or datasets with very little unobserved heterogeneity, the standard errors of $r$ and $\alpha$ can be several times larger than the estimates themselves (flagged by a note from `print()`). That reflects a flat likelihood ridge where $r$ and $\alpha$ trade off — many $(r, \alpha)$ combinations imply very similar mixing distributions. In such cases, interpret them jointly through `plot_p0()` and `plot_lambda0()`, rather than one at a time.
 
 Next, we extract the survival curve explicitly using `G2G_varying_survival()` by passing a specific subject's covariate path, and plot the predicted step-function. The returned vector has length $T + 1$ (where $T$ is the number of rows in the covariate path), starting at $t = 0$ with $S(0) = 1$, followed by $S(1), \dots, S(T)$:
 
@@ -217,6 +241,25 @@ fit_static <- G2G_static_MLE(
 print(fit_static)
 ```
 
+Comparing again with a standard Cox proportional hazards model on the original daily recurrence times (`rtime`):
+
+```{r compare-cox-static}
+fit_cox_static <- survival::coxph(
+  Surv(rtime, recur) ~ hormon + size + nodes,
+  data = rt
+)
+
+data.frame(
+  G2G_Est = round(unname(fit_static$par[-(1:2)]), 4),
+  G2G_SE  = round(unname(fit_static$par_stderr[-(1:2)]), 4),
+  Cox_Est = round(unname(coef(fit_cox_static)), 4),
+  Cox_SE  = round(sqrt(diag(vcov(fit_cox_static))), 4),
+  row.names = names(coef(fit_cox_static))
+)
+```
+
+Every sign and ordering matches, and each G2G coefficient is modestly larger in magnitude due to the same frailty (survivor-selection) effect seen in Example 1 — though the gap is smaller here because unobserved heterogeneity is more moderate ($r \approx 1.30$ vs. $r \approx 0.61$ in `heart`).
+
 We plot the baseline annual recurrence probability and baseline rate distributions at reference covariate values (`hormon = 0`, tumor `size = "<=20"`, and `nodes = 0`). The first level of a factor is its reference category (here `<=20`). For `character` vectors, the first level is the first value in sorted order; use `relevel()` or `factor(x, levels = ...)` to choose a different reference. Notice that unlike Example 1 (where $r < 1$ gave an L-shaped density unbounded at 0), here $r > 1$ produces a smooth, unimodal mixing distribution:
 
 ```{r plot-p0-static}
@@ -245,7 +288,7 @@ plot(
   col  = "red",
   lwd  = 2,
   xlab = "Years",
-  ylab = "Recurrence-Free Survival Probability",
+  ylab = "Probability of Remaining Recurrence-Free",
   main = "G2G Predicted Survival Curve (Static Profile)",
   ylim = c(0, 1)
 )
@@ -281,7 +324,7 @@ km <- survival::survfit(Surv(yr, recur) ~ 1, data = rt)
 plot(
   km, xlim = c(0, T_max), ylim = c(0, 1),
   col = "black", lwd = 2, conf.int = TRUE,
-  xlab = "Years", ylab = "Recurrence-Free Survival Probability",
+  xlab = "Years", ylab = "Probability of Remaining Recurrence-Free",
   main = "Rotterdam Cohort: Kaplan-Meier vs. G2G",
   cex.main = 1.05
 )

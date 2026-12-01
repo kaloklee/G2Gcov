@@ -54,7 +54,7 @@ then the planned covariates. This equals \eqn{S(t + k) / S(t)} from
     m    <- seq_len(n_mo)
     data.frame(id = pid, month = m,
                status = as.integer(any(sub$event == 1) & m == n_mo),
-               transplant = as.integer(tr < m * 30),
+               transplant = if (is.finite(tr)) pmin(1, pmax(0, (m * 30 - tr) / 30)) else 0,
                age = sub$age[1], surgery = sub$surgery[1])
   }))
   fit <- G2G_varying_MLE(

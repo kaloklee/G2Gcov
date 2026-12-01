@@ -17,8 +17,9 @@ authors of the methodology this package implements.)*
   following Fader et al. (2019) <doi:10.1080/00031305.2018.1543134> and
   Fader and Hardie (2020)
   <https://brucehardie.com/notes/037/time-varying_covariates_in_BG.pdf>.
-* Examples and tests use standard datasets from the `survival` package
-  (`survival::heart` and `survival::veteran`); no third-party data are bundled.
+* Examples, vignettes, and tests use standard datasets from the `survival`
+  package (`survival::heart`, `survival::rotterdam`, and `survival::veteran`);
+  no third-party data are bundled.
 * All `\donttest{}` examples run cleanly under `--run-donttest` in ~10 seconds
   total.
 * During BFGS optimization, R may internally produce "NaNs produced" warnings
