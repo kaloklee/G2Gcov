@@ -1001,13 +1001,14 @@ next period given survival through
 periods, which is one minus the first step of
 <code><a href="../reference/G2G_static_cond_survival.html">G2G_static_cond_survival()</a></code>.</p>
 <blockquote>
-<p><strong>Note:</strong> The functions condition on the fitted
+<p><strong>Note:</strong> These functions plug in the point estimates of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>,
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
-and ignore the uncertainty in those estimates. The values should be read
-as updates of the fitted model for one subject, not as intervals.</p>
+as if they were known, ignoring estimation uncertainty. The returned
+values are therefore empirical-Bayes point predictions, without
+confidence or prediction intervals.</p>
 </blockquote>
 </div>
 <div class="section level3">
@@ -1080,7 +1081,7 @@ first 5 years:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>prior     <span class="op">=</span> <span class="fu"><a href="../reference/G2G_static_posterior_p.html">G2G_static_posterior_p</a></span><span class="op">(</span><span class="va">fit_static</span>, <span class="va">patient</span>, hist <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>,</span>
 <span>  posterior <span class="op">=</span> <span class="fu"><a href="../reference/G2G_static_posterior_p.html">G2G_static_posterior_p</a></span><span class="op">(</span><span class="va">fit_static</span>, <span class="va">patient</span>, hist <span class="op">=</span> <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      prior  posterior </span></span>
-<span><span class="co">#&gt; 0.11711560 0.08075408</span></span></code></pre></div>
+<span><span class="co">#&gt; 0.11711560 0.08075409</span></span></code></pre></div>
 <p>Probability of remaining recurrence-free over each of the next 5
 years, given survival through year 5:</p>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">

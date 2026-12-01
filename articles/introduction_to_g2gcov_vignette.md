@@ -727,10 +727,10 @@ period given survival through $`h`$ periods, which is one minus the
 first step of
 [`G2G_static_cond_survival()`](https://kaloklee.github.io/G2Gcov/reference/G2G_static_cond_survival.md).
 
-> **Note:** The functions condition on the fitted $`r`$, $`\alpha`$ and
-> $`\beta`$ and ignore the uncertainty in those estimates. The values
-> should be read as updates of the fitted model for one subject, not as
-> intervals.
+> **Note:** These functions plug in the point estimates of $`r`$,
+> $`\alpha`$, and $`\beta`$ as if they were known, ignoring estimation
+> uncertainty. The returned values are therefore empirical-Bayes point
+> predictions, without confidence or prediction intervals.
 
 ### Example: Time-Varying Covariates
 
@@ -802,7 +802,7 @@ patient <- data.frame(hormon = 0, size = "20-50", nodes = 2)
 c(prior     = G2G_static_posterior_p(fit_static, patient, hist = 0),
   posterior = G2G_static_posterior_p(fit_static, patient, hist = 5))
 #>      prior  posterior 
-#> 0.11711560 0.08075408
+#> 0.11711560 0.08075409
 ```
 
 Probability of remaining recurrence-free over each of the next 5 years,
