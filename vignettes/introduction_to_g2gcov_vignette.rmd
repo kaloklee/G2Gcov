@@ -435,7 +435,7 @@ $$
 
 This is also the probability that the subject has the event in the next period given survival through $h$ periods, which is one minus the first step of `G2G_static_cond_survival()`.
 
-> **Note:** The functions condition on the fitted $r$, $\alpha$ and $\beta$ and ignore the uncertainty in those estimates. The values should be read as updates of the fitted model for one subject, not as intervals.
+> **Note:** These functions plug in the point estimates of $r$, $\alpha$, and $\beta$ as if they were known, ignoring estimation uncertainty. The returned values are therefore empirical-Bayes point predictions, without confidence or prediction intervals.
 
 ### Example: Time-Varying Covariates
 
