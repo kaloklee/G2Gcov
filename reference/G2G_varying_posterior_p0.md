@@ -55,7 +55,7 @@ where \\C(t) = \sum\_{j=1}^{t} e^{z(j)\beta'}\\. The posterior mean of
     m    <- seq_len(n_mo)
     data.frame(id = pid, month = m,
                status = as.integer(any(sub$event == 1) & m == n_mo),
-               transplant = as.integer(tr < m * 30),
+               transplant = if (is.finite(tr)) pmin(1, pmax(0, (m * 30 - tr) / 30)) else 0,
                age = sub$age[1], surgery = sub$surgery[1])
   }))
   fit <- G2G_varying_MLE(
@@ -66,6 +66,6 @@ where \\C(t) = \sum\_{j=1}^{t} e^{z(j)\beta'}\\. The posterior mean of
   # A subject who has survived the first 6 months
   hist <- heart_pp[heart_pp$id == 78, c("transplant", "age", "surgery")][1:6, ]
   G2G_varying_posterior_p0(fit, hist)
-#> [1] 0.08220273
+#> [1] 0.07319436
 # }
 ```

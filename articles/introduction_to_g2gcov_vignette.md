@@ -96,9 +96,12 @@ stored in continuous `(start, stop]` daily intervals, we first convert
 it into discrete 30-day months so that it is in the **person-period
 format** required by
 [`G2G_varying_MLE()`](https://kaloklee.github.io/G2Gcov/reference/G2G_varying_MLE.md).
-In the resulting `heart_pp` data frame, `transplant` switches from `0`
-to `1` in each patient’s own transplant month, while `age` (already
-centered around age 48 in
+Rather than coding `transplant` as `1` for the entire transplant month
+(which would credit pre-transplant waiting days to the transplant and
+introduce immortal-time bias), we code `transplant` as the fraction of
+each month spent post-transplant (`0` before the transplant month,
+fractional in the transplant month, and `1` thereafter). Meanwhile,
+`age` (already centered around age 48 in
 [`survival::heart`](https://rdrr.io/pkg/survival/man/heart.html)) and
 `surgery` (prior bypass surgery) remain fixed per patient.
 
@@ -117,25 +120,25 @@ heart_pp <- do.call(rbind, lapply(unique(h$id), function(pid) {
     id         = pid,
     month      = m,
     status     = as.integer(any(sub$event == 1) & m == n_mo),
-    transplant = as.integer(tr < m * 30),
+    transplant = if (is.finite(tr)) pmin(1, pmax(0, (m * 30 - tr) / 30)) else 0,
     age        = sub$age[1],
     surgery    = sub$surgery[1]
   )
 }))
 
-# Inspect the person-period structure (notice Patient 4 switching transplant from 0 to 1)
+# Inspect the person-period structure (notice Patient 4's fractional post-transplant share in month 2)
 round(head(heart_pp, 10), 2)
 #>    id month status transplant    age surgery
-#> 1   1     1      0          0 -17.16       0
-#> 2   1     2      1          0 -17.16       0
-#> 3   2     1      1          0   3.84       0
-#> 4   3     1      1          1   6.30       0
-#> 5   4     1      0          0  -7.74       0
-#> 6   4     2      1          1  -7.74       0
-#> 7   5     1      1          0 -27.21       0
-#> 8   6     1      1          0   6.60       0
-#> 9   7     1      0          0   2.87       0
-#> 10  7     2      0          1   2.87       0
+#> 1   1     1      0       0.00 -17.16       0
+#> 2   1     2      1       0.00 -17.16       0
+#> 3   2     1      1       0.00   3.84       0
+#> 4   3     1      1       0.97   6.30       0
+#> 5   4     1      0       0.00  -7.74       0
+#> 6   4     2      1       0.80  -7.74       0
+#> 7   5     1      1       0.00 -27.21       0
+#> 8   6     1      1       0.00   6.60       0
+#> 9   7     1      0       0.00   2.87       0
+#> 10  7     2      0       0.30   2.87       0
 ```
 
 With the data in person-period format, we estimate the model by
@@ -157,17 +160,17 @@ print(fit_varying)
 #> G2G Model Fit
 #> ---------------------------------------------------- 
 #> Convergence:       Converged (code 0)
-#> Log-likelihood:    -234.2438
-#> AIC:               478.4877
+#> Log-likelihood:    -235.776
+#> AIC:               481.5519
 #> Parameters:        5
 #> 
 #> Coefficients:
 #>              Estimate Std.Error Lower.95 Upper.95
-#> r (shape)      0.6771    0.1839   0.3976   1.1530
-#> alpha (rate)   1.2259    0.5593   0.5013   2.9979
-#> transplant    -0.6998    0.3635  -1.4123   0.0127
-#> age            0.0416    0.0202   0.0020   0.0812
-#> surgery       -1.6220    0.5783  -2.7555  -0.4885
+#> r (shape)      0.6069    0.1689   0.3518   1.0472
+#> alpha (rate)   1.3366    0.5988   0.5555   3.2160
+#> transplant    -0.2541    0.4126  -1.0627   0.5545
+#> age            0.0371    0.0209  -0.0039   0.0781
+#> surgery       -1.7075    0.6160  -2.9149  -0.5001
 ```
 
 ### Interpreting the Coefficients
@@ -188,11 +191,57 @@ transplant).
 
 Hazard ratios are expressed per unit of each covariate, so raw
 coefficients are not comparable across covariates measured on different
-scales, such as binary `transplant` and continuous `age`. To make an
-effect concrete, compute the hazard ratio for a meaningful change
-$`\Delta`$, $`e^{\beta_k \Delta}`$. An effect is distinguishable from
-zero when the confidence interval for $`\beta_k`$ excludes $`0`$
+scales, such as `transplant` (on $`[0, 1]`$) and `age` (in years). To
+make an effect concrete, compute the hazard ratio for a meaningful
+change $`\Delta`$, $`e^{\beta_k \Delta}`$. An effect is distinguishable
+from zero when the confidence interval for $`\beta_k`$ excludes $`0`$
 (equivalently, when the interval for the hazard ratio excludes $`1`$).
+
+### Comparing with Cox Proportional Hazards (`coxph`)
+
+It is informative to compare the G2G estimates above with a standard
+continuous-time Cox proportional hazards model fitted to the original
+daily [`survival::heart`](https://rdrr.io/pkg/survival/man/heart.html)
+data:
+
+``` r
+
+fit_cox <- survival::coxph(
+  Surv(start, stop, event) ~ transplant + age + surgery,
+  data = survival::heart
+)
+
+data.frame(
+  G2G_Est = round(unname(fit_varying$par[3:5]), 3),
+  G2G_SE  = round(unname(fit_varying$par_stderr[3:5]), 3),
+  Cox_Est = round(unname(coef(fit_cox)), 3),
+  Cox_SE  = round(sqrt(diag(vcov(fit_cox))), 3),
+  row.names = c("transplant", "age", "surgery")
+)
+#>            G2G_Est G2G_SE Cox_Est Cox_SE
+#> transplant  -0.254  0.413   0.016  0.309
+#> age          0.037  0.021   0.031  0.014
+#> surgery     -1.707  0.616  -0.773  0.360
+```
+
+Two points stand out from the comparison:
+
+- **Agreement on `transplant`:** Both models find no statistically
+  distinguishable effect of `transplant` (the 95% confidence interval
+  spans zero in both), matching the classic Stanford Heart Transplant
+  result once immortal-time bias is avoided.
+- **Larger magnitude for `surgery` (and `age`) in G2G:** This reflects
+  the **frailty (survivor-selection) effect**. In a population with
+  strong unobserved heterogeneity ($`r \approx 0.61`$), the frailest
+  patients in the higher-risk group (`surgery = 0`) experience the event
+  early, leaving mostly resilient survivors in the risk set later on,
+  whereas the protective effect of `surgery = 1` keeps frailer patients
+  alive longer. Because standard Cox PH ignores unobserved frailty
+  $`\lambda`$, comparing surviving risk sets over time attenuates
+  population-averaged log-hazard ratios toward zero (`-0.773`). Because
+  G2G explicitly models $`\lambda \sim \text{Gamma}(r, \alpha)`$, it
+  accounts for survivor selection and recovers the larger
+  subject-specific effect (`-1.708`).
 
 ### Estimation Details
 
@@ -244,12 +293,12 @@ plot_lambda0(fit_varying)
 ![](introduction_to_g2gcov_vignette_files/figure-html/plot-lambda0-1.png)
 
 > **A note on $`r`$ and $`\alpha`$:** In both examples in this vignette,
-> $`r`$ and $`\alpha`$ are well-identified with tight confidence
-> intervals. In small samples or datasets with very little unobserved
-> heterogeneity, the standard errors of $`r`$ and $`\alpha`$ can be
-> several times larger than the estimates themselves (flagged by a note
-> from [`print()`](https://rdrr.io/r/base/print.html)). That reflects a
-> flat likelihood ridge where $`r`$ and $`\alpha`$ trade off — many
+> $`r`$ and $`\alpha`$ are reasonably well identified. In small samples
+> or datasets with very little unobserved heterogeneity, the standard
+> errors of $`r`$ and $`\alpha`$ can be several times larger than the
+> estimates themselves (flagged by a note from
+> [`print()`](https://rdrr.io/r/base/print.html)). That reflects a flat
+> likelihood ridge where $`r`$ and $`\alpha`$ trade off — many
 > $`(r, \alpha)`$ combinations imply very similar mixing distributions.
 > In such cases, interpret them jointly through
 > [`plot_p0()`](https://kaloklee.github.io/G2Gcov/reference/plot_p0.md)
@@ -307,11 +356,11 @@ ret_est <- G2G_varying_retention(solution = fit_varying, X_mat = patient_path)
 head(data.frame(Month = seq_along(ret_est) - 1, Retention = round(ret_est, 4)))
 #>   Month Retention
 #> 1     0    1.0000
-#> 2     1    0.6618
-#> 3     2    0.7752
-#> 4     3    0.8314
-#> 5     4    0.8651
-#> 6     5    0.8875
+#> 2     1    0.7076
+#> 3     2    0.8034
+#> 4     3    0.8517
+#> 5     4    0.8809
+#> 6     5    0.9004
 ```
 
 ------------------------------------------------------------------------
@@ -363,6 +412,36 @@ print(fit_static)
 #> nodes          0.1216    0.0084   0.1000   0.1432
 ```
 
+Comparing again with a standard Cox proportional hazards model on the
+original daily recurrence times (`rtime`):
+
+``` r
+
+fit_cox_static <- survival::coxph(
+  Surv(rtime, recur) ~ hormon + size + nodes,
+  data = rt
+)
+
+data.frame(
+  G2G_Est = round(unname(fit_static$par[-(1:2)]), 4),
+  G2G_SE  = round(unname(fit_static$par_stderr[-(1:2)]), 4),
+  Cox_Est = round(unname(coef(fit_cox_static)), 4),
+  Cox_SE  = round(sqrt(diag(vcov(fit_cox_static))), 4),
+  row.names = names(coef(fit_cox_static))
+)
+#>           G2G_Est G2G_SE Cox_Est Cox_SE
+#> hormon    -0.2253 0.1054 -0.0914 0.0804
+#> size20-50  0.4962 0.0718  0.3858 0.0577
+#> size>50    0.7532 0.1167  0.6507 0.0868
+#> nodes      0.1216 0.0084  0.0784 0.0045
+```
+
+Every sign and ordering matches, and each G2G coefficient is modestly
+larger in magnitude due to the same frailty (survivor-selection) effect
+seen in Example 1 — though the gap is smaller here because unobserved
+heterogeneity is more moderate ($`r \approx 1.30`$
+vs. $`r \approx 0.61`$ in `heart`).
+
 We plot the baseline annual recurrence probability and baseline rate
 distributions at reference covariate values (`hormon = 0`, tumor
 `size = "<=20"`, and `nodes = 0`). The first level of a factor is its
@@ -413,7 +492,7 @@ plot(
   col  = "red",
   lwd  = 2,
   xlab = "Years",
-  ylab = "Recurrence-Free Survival Probability",
+  ylab = "Probability of Remaining Recurrence-Free",
   main = "G2G Predicted Survival Curve (Static Profile)",
   ylim = c(0, 1)
 )
@@ -470,7 +549,7 @@ km <- survival::survfit(Surv(yr, recur) ~ 1, data = rt)
 plot(
   km, xlim = c(0, T_max), ylim = c(0, 1),
   col = "black", lwd = 2, conf.int = TRUE,
-  xlab = "Years", ylab = "Recurrence-Free Survival Probability",
+  xlab = "Years", ylab = "Probability of Remaining Recurrence-Free",
   main = "Rotterdam Cohort: Kaplan-Meier vs. G2G",
   cex.main = 1.05
 )
@@ -682,7 +761,7 @@ future_path <- patient_path[-seq_len(n_hist), , drop = FALSE]
 c(prior     = G2G_varying_posterior_p0(fit_varying),
   posterior = G2G_varying_posterior_p0(fit_varying, hist_path))
 #>      prior  posterior 
-#> 0.33227042 0.06579711
+#> 0.28753283 0.05561847
 ```
 
 The posterior mean of $`p_0`$ is below the prior mean because the
@@ -698,15 +777,15 @@ data.frame(AdditionalMonths = seq_along(cond_surv) - 1,
            Probability      = round(cond_surv, 4))
 #>    AdditionalMonths Probability
 #> 1                 0      1.0000
-#> 2                 1      0.9650
-#> 3                 2      0.9328
-#> 4                 3      0.9032
-#> 5                 4      0.8758
-#> 6                 5      0.8504
-#> 7                 6      0.8267
-#> 8                 7      0.8046
-#> 9                 8      0.7839
-#> 10                9      0.7645
+#> 2                 1      0.9551
+#> 3                 2      0.9151
+#> 4                 3      0.8793
+#> 5                 4      0.8469
+#> 6                 5      0.8176
+#> 7                 6      0.7907
+#> 8                 7      0.7661
+#> 9                 8      0.7435
+#> 10                9      0.7225
 ```
 
 ### Example: Time-Invariant Covariates
@@ -723,7 +802,7 @@ patient <- data.frame(hormon = 0, size = "20-50", nodes = 2)
 c(prior     = G2G_static_posterior_p(fit_static, patient, hist = 0),
   posterior = G2G_static_posterior_p(fit_static, patient, hist = 5))
 #>      prior  posterior 
-#> 0.11711560 0.08075408
+#> 0.11711560 0.08075409
 ```
 
 Probability of remaining recurrence-free over each of the next 5 years,
@@ -792,7 +871,7 @@ sessionInfo()
 #> [1] G2Gcov_0.1.0
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] cli_3.6.6         knitr_1.52        rlang_1.3.0       xfun_0.62        
+#>  [1] cli_3.6.6         knitr_1.52        rlang_1.3.0       xfun_0.63        
 #>  [5] otel_0.3.0        textshaping_1.1.0 jsonlite_2.0.0    htmltools_0.5.9  
 #>  [9] ragg_1.5.2        sass_0.5.0        rmarkdown_2.32    grid_4.6.2       
 #> [13] evaluate_1.0.5    jquerylib_0.1.4   fastmap_1.2.0     yaml_2.3.12      

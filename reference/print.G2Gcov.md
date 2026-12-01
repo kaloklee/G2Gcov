@@ -64,8 +64,8 @@ they print as `NA` and a note is added below the table.
 #> 
 #> Coefficients:
 #>                    Estimate  Std.Error Lower.95     Upper.95
-#> r (shape)           24.4605    65.4851   0.1287    4648.1721
-#> alpha (rate)      8031.0071 23544.1149  25.6651 2513022.5107
+#> r (shape)           24.4605    65.4850   0.1287    4648.1173
+#> alpha (rate)      8031.0071 23544.0705  25.6654 2512995.3205
 #> age                  0.0074     0.0097  -0.0115       0.0264
 #> celltypesmallcell    1.0711     0.2450   0.5910       1.5513
 #> celltypeadeno        1.2015     0.2819   0.6489       1.7541

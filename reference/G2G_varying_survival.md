@@ -47,7 +47,7 @@ S(1), ..., S(T).
     m    <- seq_len(n_mo)
     data.frame(id = pid, month = m,
                status = as.integer(any(sub$event == 1) & m == n_mo),
-               transplant = as.integer(tr < m * 30),
+               transplant = if (is.finite(tr)) pmin(1, pmax(0, (m * 30 - tr) / 30)) else 0,
                age = sub$age[1], surgery = sub$surgery[1])
   }))
   fit <- G2G_varying_MLE(
@@ -58,8 +58,8 @@ S(1), ..., S(T).
   # Survival curve for the covariate path of Patient 78
   path <- heart_pp[heart_pp$id == 78, c("transplant", "age", "surgery")]
   G2G_varying_survival(fit, path)
-#>  [1] 1.0000000 0.6617632 0.5130084 0.4265327 0.3689955 0.3275007 0.2959228
-#>  [8] 0.2709491 0.2603603 0.2507407 0.2419559 0.2338960 0.2264699 0.2196017
-#> [15] 0.2132273 0.2072924 0.2017505 0.1965617 0.1916913
+#>  [1] 1.0000000 0.7076158 0.5684756 0.4841511 0.4264724 0.3840148 0.3511776
+#>  [8] 0.3248598 0.3077180 0.2927800 0.2796200 0.2679184 0.2574298 0.2479627
+#> [15] 0.2393647 0.2315135 0.2243092 0.2176696 0.2115261
 # }
 ```

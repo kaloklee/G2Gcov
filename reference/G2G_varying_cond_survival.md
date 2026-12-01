@@ -65,7 +65,7 @@ are taken from the number of rows of `X_hist` and `X_future`.
     m    <- seq_len(n_mo)
     data.frame(id = pid, month = m,
                status = as.integer(any(sub$event == 1) & m == n_mo),
-               transplant = as.integer(tr < m * 30),
+               transplant = if (is.finite(tr)) pmin(1, pmax(0, (m * 30 - tr) / 30)) else 0,
                age = sub$age[1], surgery = sub$surgery[1])
   }))
   fit <- G2G_varying_MLE(
@@ -78,6 +78,6 @@ are taken from the number of rows of `X_hist` and `X_future`.
   hist   <- path[1:6, , drop = FALSE]
   future <- path[7:12, , drop = FALSE]
   G2G_varying_cond_survival(fit, hist, future)
-#> [1] 1.0000000 0.9156074 0.8798252 0.8473179 0.8176318 0.7903952 0.7653006
+#> [1] 1.0000000 0.9250585 0.8762463 0.8337093 0.7962355 0.7629144 0.7330475
 # }
 ```

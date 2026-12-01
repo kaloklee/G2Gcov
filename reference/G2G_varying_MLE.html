@@ -159,7 +159,7 @@ number strictly between 0 and 1. Default is 0.95.</p></dd>
 <span class="r-in"><span>    <span class="va">m</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_mo</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>id <span class="op">=</span> <span class="va">pid</span>, month <span class="op">=</span> <span class="va">m</span>,</span></span>
 <span class="r-in"><span>               status <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="va">sub</span><span class="op">$</span><span class="va">event</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">m</span> <span class="op">==</span> <span class="va">n_mo</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>               transplant <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">tr</span> <span class="op">&lt;</span> <span class="va">m</span> <span class="op">*</span> <span class="fl">30</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>               transplant <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">tr</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="fl">0</span>, <span class="op">(</span><span class="va">m</span> <span class="op">*</span> <span class="fl">30</span> <span class="op">-</span> <span class="va">tr</span><span class="op">)</span> <span class="op">/</span> <span class="fl">30</span><span class="op">)</span><span class="op">)</span> <span class="kw">else</span> <span class="fl">0</span>,</span></span>
 <span class="r-in"><span>               age <span class="op">=</span> <span class="va">sub</span><span class="op">$</span><span class="va">age</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, surgery <span class="op">=</span> <span class="va">sub</span><span class="op">$</span><span class="va">surgery</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="op">}</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">G2G_varying_MLE</span><span class="op">(</span></span></span>
@@ -171,17 +171,17 @@ number strictly between 0 and 1. Default is 0.95.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> G2G Model Fit</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ---------------------------------------------------- </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Convergence:       Converged (code 0)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Log-likelihood:    -234.2438</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> AIC:               478.4877</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Log-likelihood:    -235.776</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> AIC:               481.5519</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Parameters:        5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              Estimate Std.Error Lower.95 Upper.95</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> r (shape)      0.6771    0.1839   0.3976   1.1530</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> alpha (rate)   1.2259    0.5593   0.5013   2.9979</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> transplant    -0.6998    0.3635  -1.4123   0.0127</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> age            0.0416    0.0202   0.0020   0.0812</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> surgery       -1.6220    0.5783  -2.7555  -0.4885</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> r (shape)      0.6069    0.1689   0.3518   1.0472</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> alpha (rate)   1.3366    0.5988   0.5555   3.2160</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> transplant    -0.2541    0.4126  -1.0627   0.5545</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> age            0.0371    0.0209  -0.0039   0.0781</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> surgery       -1.7075    0.6160  -2.9149  -0.5001</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># 90% confidence intervals instead of the default 95%</span></span></span>
 <span class="r-in"><span>  <span class="va">fit90</span> <span class="op">&lt;-</span> <span class="fu">G2G_varying_MLE</span><span class="op">(</span></span></span>

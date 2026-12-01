@@ -123,7 +123,7 @@ parameterization):
     m    <- seq_len(n_mo)
     data.frame(id = pid, month = m,
                status = as.integer(any(sub$event == 1) & m == n_mo),
-               transplant = as.integer(tr < m * 30),
+               transplant = if (is.finite(tr)) pmin(1, pmax(0, (m * 30 - tr) / 30)) else 0,
                age = sub$age[1], surgery = sub$surgery[1])
   }))
   fit <- G2G_varying_MLE(
@@ -135,17 +135,17 @@ parameterization):
 #> G2G Model Fit
 #> ---------------------------------------------------- 
 #> Convergence:       Converged (code 0)
-#> Log-likelihood:    -234.2438
-#> AIC:               478.4877
+#> Log-likelihood:    -235.776
+#> AIC:               481.5519
 #> Parameters:        5
 #> 
 #> Coefficients:
 #>              Estimate Std.Error Lower.95 Upper.95
-#> r (shape)      0.6771    0.1839   0.3976   1.1530
-#> alpha (rate)   1.2259    0.5593   0.5013   2.9979
-#> transplant    -0.6998    0.3635  -1.4123   0.0127
-#> age            0.0416    0.0202   0.0020   0.0812
-#> surgery       -1.6220    0.5783  -2.7555  -0.4885
+#> r (shape)      0.6069    0.1689   0.3518   1.0472
+#> alpha (rate)   1.3366    0.5988   0.5555   3.2160
+#> transplant    -0.2541    0.4126  -1.0627   0.5545
+#> age            0.0371    0.0209  -0.0039   0.0781
+#> surgery       -1.7075    0.6160  -2.9149  -0.5001
 
   # 90% confidence intervals instead of the default 95%
   fit90 <- G2G_varying_MLE(
