@@ -1,5 +1,12 @@
 # CRAN submission comments — G2Gcov 0.1.0
 
+## Resubmission
+
+This is a resubmission addressing the feedback from CRAN review:
+
+* Replaced the relative `LICENSE` link in `README.md` with the full URL
+  `https://www.apache.org/licenses/LICENSE-2.0`.
+
 ## R CMD check results
 
 0 errors | 0 warnings | 0 notes (local `R CMD check --as-cran`).
