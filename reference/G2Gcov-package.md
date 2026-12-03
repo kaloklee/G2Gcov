@@ -16,12 +16,12 @@ Useful links:
 
 ## Author
 
-**Maintainer**: Aaron Ramsey <aarondaelramsey@gmail.com>
+**Maintainer**: Ka Lok Lee <kaloklee@gmail.com> \[copyright holder\]
 
 Authors:
 
-- Aaron Ramsey <aarondaelramsey@gmail.com>
-
 - Ka Lok Lee <kaloklee@gmail.com> \[copyright holder\]
+
+- Aaron Ramsey <aarondaelramsey@gmail.com>
 
 - Noah Park <noahpark@wharton.upenn.edu> \[contributor\]

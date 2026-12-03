@@ -2,9 +2,9 @@
 
 ## Authors
 
-- **Ka Lok Lee**. Author, copyright holder.
+- **Ka Lok Lee**. Author, maintainer, copyright holder.
 
-- **Aaron Ramsey**. Author, maintainer.
+- **Aaron Ramsey**. Author.
 
 - **Noah Park**. Author, contributor.
 
