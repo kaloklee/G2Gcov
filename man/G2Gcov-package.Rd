@@ -20,12 +20,12 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Aaron Ramsey \email{aarondaelramsey@gmail.com}
+\strong{Maintainer}: Ka Lok Lee \email{kaloklee@gmail.com} [copyright holder]
 
 Authors:
 \itemize{
-  \item Aaron Ramsey \email{aarondaelramsey@gmail.com}
   \item Ka Lok Lee \email{kaloklee@gmail.com} [copyright holder]
+  \item Aaron Ramsey \email{aarondaelramsey@gmail.com}
   \item Noah Park \email{noahpark@wharton.upenn.edu} [contributor]
 }
 
