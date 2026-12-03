@@ -802,7 +802,7 @@ patient <- data.frame(hormon = 0, size = "20-50", nodes = 2)
 c(prior     = G2G_static_posterior_p(fit_static, patient, hist = 0),
   posterior = G2G_static_posterior_p(fit_static, patient, hist = 5))
 #>      prior  posterior 
-#> 0.11711560 0.08075409
+#> 0.11711560 0.08075408
 ```
 
 Probability of remaining recurrence-free over each of the next 5 years,
